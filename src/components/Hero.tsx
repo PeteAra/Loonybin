@@ -51,7 +51,7 @@ export function Hero() {
           <span className="text-cream/85">Hot tub</span>
         </p>
         <h1 className="mt-6 max-w-4xl font-serif text-[clamp(3.1rem,8vw,6.6rem)] leading-[0.9] tracking-[-0.035em] text-cream">
-          When the loons call, and you answer.
+          When the loons call, you answer.
         </h1>
         <p className="mt-6 max-w-xl text-lg leading-relaxed text-cream/90">
         Escape to The Loony ’Bin. Shorefront on the point at Lake Minnewawa.
