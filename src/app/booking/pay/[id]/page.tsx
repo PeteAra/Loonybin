@@ -1,5 +1,6 @@
 import { BrandLink } from "@/components/LoonMark";
 import { PayButton } from "@/components/PayButton";
+import { cabin } from "@/content/cabin";
 import { getBooking } from "@/lib/bookings";
 import { formatLong, formatTimestamp, nightsBetween } from "@/lib/dates";
 import { formatMoney } from "@/lib/pricing";
@@ -40,7 +41,8 @@ export default async function PayPage({
         </p>
         {booking.amountCents != null ? <p className="mt-2 font-serif text-3xl">{formatMoney(booking.amountCents)}</p> : null}
         <p className="mt-2 text-sm text-bark/70">
-          {booking.holdExpiresAt ? `Held until ${formatTimestamp(booking.holdExpiresAt)}.` : ""} Sample pricing until the host sets the real rate and fees.
+          {booking.holdExpiresAt ? `Held until ${formatTimestamp(booking.holdExpiresAt)}.` : ""}
+          {cabin.pricing.placeholder ? " Sample pricing until the host sets the real rate and fees." : ""}
         </p>
         <div className="mt-6">
           <PayButton id={id} token={token} />

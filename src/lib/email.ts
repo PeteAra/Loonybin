@@ -142,7 +142,7 @@ export async function sendPaidEmails(booking: {
 }) {
   const times = cabin.stay.timesArePlaceholder
     ? `<p>Sample times for now: check-in ${escapeHtml(cabin.stay.checkIn)}, check-out ${escapeHtml(cabin.stay.checkOut)}. The host will confirm the real times.</p>`
-    : `<p>Check-in ${escapeHtml(cabin.stay.checkIn)}. Check-out ${escapeHtml(cabin.stay.checkOut)}.</p>`;
+    : `<p>Check-in is ${escapeHtml(cabin.stay.checkIn)} Check-out is ${escapeHtml(cabin.stay.checkOut)}</p>`;
   await sendMail({
     to: booking.email,
     subject: "You're booked at The Loony'Bin",

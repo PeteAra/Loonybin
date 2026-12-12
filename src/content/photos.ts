@@ -17,7 +17,7 @@ export const photos = {
   },
   loft: {
     src: "/photos/loft.jpg",
-    alt: "Loft with two beds under a wood-paneled gable and small windows.",
+    alt: "Loft with a queen and a full bed under a wood-paneled gable and small windows.",
   },
   bedroom: {
     src: "/photos/bedroom.jpg",

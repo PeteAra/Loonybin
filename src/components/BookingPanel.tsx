@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { DayPicker, type DateRange } from "react-day-picker";
 import "react-day-picker/style.css";
+import { PriceStamp } from "@/components/PriceStamp";
 import { cabin } from "@/content/cabin";
 import { dateFromIso, eachNight, formatIsoFromDate, formatLong, todayInCabinTz } from "@/lib/dates";
-import { formatMoney, quoteStay, type Quote } from "@/lib/pricing";
+import { formatMoney, listedNightly, quoteStay, type Quote } from "@/lib/pricing";
 
 type Sent = { checkIn: string; checkOut: string };
 
@@ -161,7 +162,7 @@ export function BookingPanel() {
             />
           </div>
 
-          <div className="border border-bark/10 bg-cream p-5 md:p-6">
+          <div className="relative border border-bark/10 bg-cream p-5 md:p-6">
             {sent ? (
               <div>
                 <h3 className="font-serif text-3xl">Request sent.</h3>
@@ -171,12 +172,7 @@ export function BookingPanel() {
               </div>
             ) : (
               <form id="request-form" onSubmit={onSubmit} className="space-y-4">
-                <div>
-                  <p className="font-serif text-3xl">{summary}</p>
-                  <p className="mt-1 text-sm text-bark/65">
-                    {checkIn && checkOut ? `${formatLong(checkIn)} to ${formatLong(checkOut)}` : "Check-in and the morning you leave."}
-                  </p>
-                </div>
+                <PriceHeading quote={quote} checkIn={checkIn} checkOut={checkOut} />
                 {quote ? <PriceLines quote={quote} /> : null}
                 {notice ? <p className="text-sm text-amber-deep">{notice}</p> : null}
                 <div>
@@ -202,7 +198,7 @@ export function BookingPanel() {
                   {submitting ? "Sending…" : "Request these dates"}
                 </button>
                 <p className="text-xs leading-relaxed text-bark/60">
-                  Sample pricing and a {cabin.stay.minNights}-night minimum. Both are confirmed before you pay.
+                  {cabin.stay.minNights}-night minimum. We confirm these dates before you pay.
                 </p>
               </form>
             )}
@@ -224,14 +220,36 @@ export function BookingPanel() {
   );
 }
 
+function PriceHeading({ quote, checkIn, checkOut }: { quote: Quote | null; checkIn: string; checkOut: string }) {
+  const nightly = listedNightly();
+  const price = quote ? formatMoney(quote.totalCents) : formatMoney(nightly.siteCents);
+  const detail = quote
+    ? `${quote.nights} night${quote.nights === 1 ? "" : "s"} · ${formatLong(checkIn)} to ${formatLong(checkOut)}`
+    : checkIn
+      ? "Choose a checkout date"
+      : "Per night. Select check-in and the morning you leave.";
+
+  return (
+    <div className="relative min-h-24 pr-32">
+      <p className="font-serif text-4xl leading-none">{price}</p>
+      <p className="mt-2 text-sm text-bark/65">{detail}</p>
+      <PriceStamp
+        airbnbCents={quote ? quote.airbnbTotalCents : nightly.airbnbCents}
+        savingsCents={quote ? quote.savingsCents : nightly.savingsCents}
+        unit={quote ? undefined : "night"}
+      />
+    </div>
+  );
+}
+
 function PriceLines({ quote }: { quote: Quote }) {
   return (
     <dl className="space-y-1 border-y border-bark/10 py-3 text-sm">
       <Row label={`${quote.nights} nights × ${formatMoney(quote.nightlyCents)}`} value={formatMoney(quote.nightlyCents * quote.nights)} />
       <Row label="Cleaning" value={formatMoney(quote.cleaningCents)} />
-      <Row label="Tax" value={formatMoney(quote.taxCents)} />
-      <Row label="Estimate" value={formatMoney(quote.totalCents)} strong />
-      {quote.placeholder ? <p className="pt-1 text-xs text-bark/60">Sample rate, cleaning fee, and tax.</p> : null}
+      <Row label="Tax 9.875%" value={formatMoney(quote.taxCents)} />
+      <Row label="Total" value={formatMoney(quote.totalCents)} strong />
+      {quote.placeholder ? <p className="pt-1 text-xs text-bark/60">Sample rate, cleaning fee, and tax.</p> : <p className="pt-1 text-xs text-bark/60">State sales tax 6.875% and McGregor lodging tax 3%, on the nights and the cleaning fee.</p>}
     </dl>
   );
 }
