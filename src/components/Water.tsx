@@ -8,9 +8,9 @@ export function Water() {
       <div className="grid lg:grid-cols-[1.05fr_0.95fr]">
         <div className="px-5 py-16 md:px-16 md:py-24">
           <p className="text-xs uppercase tracking-[0.22em] text-amber">When the dock is in</p>
-          <h2 className="mt-3 max-w-xl font-serif text-4xl leading-tight md:text-6xl">The water gear waits until summer.</h2>
+          <h2 className="mt-3 max-w-xl font-serif text-4xl leading-tight md:text-6xl">Water gear for the summer.</h2>
           <p className="mt-6 max-w-lg text-lg leading-relaxed text-cream/85">
-            The dock is pulled for the winter. It goes back in with the warm weather, and the kayaks and paddleboards come with it.
+            In the summer, kayaks and paddleboards are available for guests.
           </p>
           <ul className="mt-8 max-w-lg divide-y divide-cream/20 border-y border-cream/20">
             <li className="py-4">
@@ -22,27 +22,28 @@ export function Water() {
               <span className="text-cream/75">Free for guests, on a rack at the shoreline, back when the dock is in.</span>
             </li>
           </ul>
-          <article className="relative mt-10 max-w-lg border border-cream/30 p-6">
+          <article className="relative mt-10 max-w-lg">
             {!cabin.pontoon.enabled ? (
               <div className="absolute -right-2 -top-8 stamp text-amber" aria-hidden="true">
                 Unavailable
               </div>
             ) : null}
-            <h3 className="font-serif text-3xl">
-              <a href="/pontoon" className="underline decoration-cream/40 underline-offset-4">Pontoon rental</a>
-            </h3>
-            <p className="mt-3 max-w-sm text-cream/80">
-              {cabin.pontoon.enabled
-                ? "Add it for the days you are already staying. The rules are on the next page."
-                : "The rental is unavailable right now. The boat stays covered until it is back in the water."}
-            </p>
-            <a href="/pontoon" className="mt-4 inline-block text-sm text-amber underline underline-offset-4">Read the pontoon rules</a>
-            <figure className="mt-6">
-              <div className="relative aspect-[4/3] overflow-hidden">
-                <Image src={photos.pontoon.src} alt={photos.pontoon.alt} fill sizes="30rem" className="object-cover" />
-              </div>
-              <figcaption className="mt-2 text-sm text-cream/70">The pontoon, back when the lake is open.</figcaption>
-            </figure>
+            <a href="/pontoon" className="group block border border-cream/30 p-6 transition-colors duration-200 hover:bg-black">
+              <h3 className="font-serif text-3xl">Pontoon rental</h3>
+              <p className="mt-3 max-w-sm text-cream/80">
+                {cabin.pontoon.enabled
+                  ? "Add it for the days you are already staying. The rules are on the next page."
+                  : "The rental is unavailable right now. The boat stays covered until it is back in the water."}
+              </p>
+              <p className="mt-4 text-sm text-amber underline underline-offset-4">Read the pontoon rules</p>
+              <figure className="mt-6">
+                <div className="relative aspect-[4/3] overflow-hidden">
+                  <Image src={photos.pontoon.src} alt={photos.pontoon.alt} fill sizes="30rem" className="object-cover" />
+                  <div className="pointer-events-none absolute inset-0 bg-black opacity-0 transition-opacity duration-200 group-hover:opacity-55" />
+                </div>
+                <figcaption className="mt-2 text-sm text-cream/70">The pontoon, back when the lake is open.</figcaption>
+              </figure>
+            </a>
           </article>
         </div>
         <div className="relative min-h-[55vh]">

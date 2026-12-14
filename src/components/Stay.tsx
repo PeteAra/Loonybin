@@ -1,8 +1,5 @@
-import Image from "next/image";
 import { cabin } from "@/content/cabin";
-import { photos } from "@/content/photos";
-
-const gallery = [photos.exterior, photos.dining, photos.kitchen, photos.bath, photos.bedroomDetail, photos.porchQuiet, photos.winter];
+import { StayGallery } from "@/components/StayGallery";
 
 export function Stay() {
   return (
@@ -35,33 +32,8 @@ export function Stay() {
         </div>
       </div>
 
-      <div className="mx-auto grid max-w-6xl grid-cols-2 gap-3 px-5 py-12 md:grid-cols-12 md:gap-4 md:py-16">
-        {gallery.map((photo, index) => {
-          const last = index === gallery.length - 1;
-          const frame = last
-            ? "col-span-2 md:col-span-12"
-            : index === 0
-              ? "col-span-2 md:col-span-7"
-              : "col-span-1 md:col-span-5";
-          const aspect = last
-            ? "aspect-[4/5] md:aspect-[2/1]"
-            : index === 0
-              ? "aspect-[4/5] md:aspect-[4/3]"
-              : "aspect-[3/4] md:aspect-[4/5]";
-          return (
-            <figure key={photo.src} className={frame}>
-              <div className={`relative overflow-hidden ${aspect}`}>
-                <Image
-                  src={photo.src}
-                  alt={photo.alt}
-                  fill
-                  sizes={last ? "(min-width: 768px) 70vw, 100vw" : "(min-width: 768px) 40vw, 90vw"}
-                  className={last ? "object-cover object-[center_68%]" : "object-cover"}
-                />
-              </div>
-            </figure>
-          );
-        })}
+      <div className="mx-auto max-w-6xl px-5 py-12 md:py-16">
+        <StayGallery />
       </div>
     </section>
   );

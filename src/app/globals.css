@@ -95,6 +95,7 @@ body::before {
   display: flex;
   gap: 1rem;
   width: max-content;
+  margin-left: calc(4rem + 30px);
   padding-inline: 6vw;
   animation: film-drift linear both;
   animation-timeline: --film;

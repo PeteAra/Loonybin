@@ -28,11 +28,7 @@ export function PontoonGuide() {
         </p>
       )}
 
-      <figure className="mt-8">
-        <div className="relative aspect-[4/3] overflow-hidden">
-          <Image src={photos.pontoon.src} alt={photos.pontoon.alt} fill sizes="40rem" className="object-cover" />
-        </div>
-      </figure>
+      <BoatPhoto photo={photos.pontoonStern} className="mt-8" />
 
       <section className="mt-12">
         <h2 className="font-serif text-3xl">Prices</h2>
@@ -49,6 +45,8 @@ export function PontoonGuide() {
         </ul>
       </section>
 
+      <BoatPhoto photo={photos.pontoonForward} cropEnds />
+
       <section className="mt-12">
         <h2 className="font-serif text-3xl">Who needs a boating permit</h2>
         <p className="mt-3 text-bark/80">
@@ -63,6 +61,8 @@ export function PontoonGuide() {
         </ul>
       </section>
 
+      <BoatPhoto photo={photos.pontoonFinder} />
+
       <section className="mt-12">
         <h2 className="font-serif text-3xl">When you arrive</h2>
         <ul className="mt-4 list-disc space-y-2 pl-5 text-bark/85">
@@ -75,12 +75,16 @@ export function PontoonGuide() {
         </ul>
       </section>
 
+      <BoatPhoto photo={photos.pontoonMotor} cropEnds />
+
       <section className="mt-12">
         <h2 className="font-serif text-3xl">If you need help</h2>
         <p className="mt-3 text-bark/80">
           Text or call <a className="underline" href="tel:+16128753541">612-875-3541</a>. In an emergency, call 911 first, then call that number.
         </p>
       </section>
+
+      <BoatPhoto photo={photos.pontoonHelm} cropEnds />
 
       <section className="mt-12">
         <h2 className="font-serif text-3xl">When you bring it back</h2>
@@ -99,5 +103,31 @@ export function PontoonGuide() {
         Walleye and northern are often straight out across from the bay. If you find a good spot, tell us.
       </p>
     </article>
+  );
+}
+
+const boatPixels = {
+  [photos.pontoonStern.src]: [1620, 1080],
+  [photos.pontoonForward.src]: [1080, 1620],
+  [photos.pontoonFinder.src]: [1620, 1080],
+  [photos.pontoonMotor.src]: [1080, 1620],
+  [photos.pontoonHelm.src]: [1080, 1620],
+} as const;
+
+function BoatPhoto({ photo, className = "mt-12", cropEnds = false }: { photo: { src: string; alt: string }; className?: string; cropEnds?: boolean }) {
+  const [width, height] = boatPixels[photo.src as keyof typeof boatPixels];
+  if (cropEnds) {
+    return (
+      <figure className={className}>
+        <div className="relative overflow-hidden" style={{ aspectRatio: `${width} / ${height * 0.6}` }}>
+          <Image src={photo.src} alt={photo.alt} fill sizes="40rem" className="object-cover object-center" />
+        </div>
+      </figure>
+    );
+  }
+  return (
+    <figure className={className}>
+      <Image src={photo.src} alt={photo.alt} width={width} height={height} sizes="40rem" className="h-auto w-full" />
+    </figure>
   );
 }

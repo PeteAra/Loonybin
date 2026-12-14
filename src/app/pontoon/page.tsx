@@ -14,7 +14,12 @@ export default function PontoonPage() {
         <div className="mt-10">
           <PontoonGuide />
         </div>
-        <a href="/#booking" className="mt-10 inline-block text-sm underline">Back to the calendar</a>
+        <a href="/#booking" className="mt-10 inline-flex items-center gap-2 rounded-full bg-green-hover px-5 py-3 text-sm text-cream transition-colors duration-200 hover:bg-black">
+          <svg viewBox="0 0 20 20" aria-hidden="true" className="size-4">
+            <path d="M16 10H5M9 5.5 4.5 10 9 14.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          Back to the site
+        </a>
       </div>
     </main>
   );
