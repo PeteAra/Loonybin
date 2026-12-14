@@ -40,6 +40,12 @@ export function DecidePanel({ booking, token, paymentUrl }: { booking: Booking; 
         {formatLong(booking.checkIn)} to {formatLong(booking.checkOut)} · party of {booking.guests}
       </p>
       <p className="text-sm text-bark/70">{booking.email} · {booking.phone}</p>
+      {booking.addressLine ? (
+        <p className="text-sm text-bark/70">
+          {booking.addressLine}, {booking.city}, {booking.region} {booking.postalCode}
+          {booking.licensePlate ? ` · Plate ${booking.licensePlate}` : ""}
+        </p>
+      ) : null}
       {booking.amountCents != null ? <p className="mt-2">{formatMoney(booking.amountCents)}</p> : null}
       {booking.message ? <p className="mt-3">{booking.message}</p> : null}
       <p className="mt-4 text-xs uppercase tracking-[0.16em] text-moss">{status}</p>

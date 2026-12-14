@@ -97,6 +97,12 @@ export function HostDashboard({ initial }: { initial: Overview }) {
               {request.amountCents != null ? ` · ${formatMoney(request.amountCents)}` : ""}
             </p>
             <p className="text-sm text-bark/70">{request.email} · {request.phone}</p>
+            {request.addressLine ? (
+              <p className="text-sm text-bark/70">
+                {request.addressLine}, {request.city}, {request.region} {request.postalCode}
+                {request.licensePlate ? ` · Plate ${request.licensePlate}` : ""}
+              </p>
+            ) : null}
             {request.message ? <p className="mt-2 text-sm">{request.message}</p> : null}
             {request.holdExpiresAt && request.status === "approved" ? (
               <p className="mt-2 text-sm text-bark/70">Hold until {formatTimestamp(request.holdExpiresAt)}</p>

@@ -8,9 +8,17 @@ export type Booking = {
   name: string;
   email: string;
   phone: string;
+  addressLine: string;
+  city: string;
+  region: string;
+  postalCode: string;
+  licensePlate: string;
   message: string;
   status: BookingStatus;
   amountCents: number | null;
+  pontoonCents: number;
+  pontoonDays: number;
+  pontoonTermsAcceptedAt: string | null;
   stripeSessionId: string | null;
   paymentUrl: string | null;
   holdExpiresAt: string | null;

@@ -6,7 +6,7 @@ import { LoonMark } from "@/components/LoonMark";
 const links = [
   { href: "#stay", label: "The stay" },
   { href: "#water", label: "The water" },
-  { href: "#book", label: "Book" },
+  { href: "#booking", label: "Book" },
 ];
 
 export function Header() {
@@ -36,7 +36,7 @@ export function Header() {
             </a>
           ))}
         </nav>
-        <a href="#book" className="rounded-full bg-amber px-4 py-2 text-sm font-medium text-bark">
+        <a href="#booking" className="rounded-full bg-amber px-4 py-2 text-sm font-medium text-bark">
           Check dates
         </a>
       </div>

@@ -6,9 +6,9 @@ export default function CancelledPage() {
       <BrandLink />
       <h1 className="mt-8 font-serif text-5xl">No charge.</h1>
       <p className="mt-4 text-lg text-bark/80">
-        The payment page was closed. If the hold is still open, the same payment link will work. Otherwise the nights go back on the calendar.
+        The payment page was closed. These nights stay held for about an hour, then they go back on the calendar.
       </p>
-      <a href="/#book" className="mt-8 inline-block text-sm underline">Return to the calendar</a>
+      <a href="/#booking" className="mt-8 inline-block text-sm underline">Return to the calendar</a>
     </main>
   );
 }

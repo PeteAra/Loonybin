@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { cabin } from "@/content/cabin";
 import { photos } from "@/content/photos";
 
 export function Water() {
@@ -22,13 +23,20 @@ export function Water() {
             </li>
           </ul>
           <article className="relative mt-10 max-w-lg border border-cream/30 p-6">
-            <div className="absolute -right-2 -top-8 stamp text-amber" aria-hidden="true">
-              Moored until summer
-            </div>
-            <h3 className="font-serif text-3xl">Pontoon rental</h3>
+            {!cabin.pontoon.enabled ? (
+              <div className="absolute -right-2 -top-8 stamp text-amber" aria-hidden="true">
+                Unavailable
+              </div>
+            ) : null}
+            <h3 className="font-serif text-3xl">
+              <a href="/pontoon" className="underline decoration-cream/40 underline-offset-4">Pontoon rental</a>
+            </h3>
             <p className="mt-3 max-w-sm text-cream/80">
-              The boat is a summer add-on, and this season it stays put. Reservations will open on this page when it is back in the water.
+              {cabin.pontoon.enabled
+                ? "Add it for the days you are already staying. The rules are on the next page."
+                : "The rental is unavailable right now. The boat stays covered until it is back in the water."}
             </p>
+            <a href="/pontoon" className="mt-4 inline-block text-sm text-amber underline underline-offset-4">Read the pontoon rules</a>
             <figure className="mt-6">
               <div className="relative aspect-[4/3] overflow-hidden">
                 <Image src={photos.pontoon.src} alt={photos.pontoon.alt} fill sizes="30rem" className="object-cover" />

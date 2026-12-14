@@ -28,6 +28,16 @@ const schema = [
     receipt_sent INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL
   )`,
+  `ALTER TABLE booking_requests ADD COLUMN IF NOT EXISTS pontoon_cents INTEGER NOT NULL DEFAULT 0`,
+  `ALTER TABLE booking_requests ADD COLUMN IF NOT EXISTS pontoon_days INTEGER NOT NULL DEFAULT 0`,
+  `ALTER TABLE booking_requests ADD COLUMN IF NOT EXISTS pontoon_terms_accepted_at TEXT`,
+  // Production Neon does not pick these up until they are applied by hand.
+  // A server that already opened the database will not re-run migrate().
+  `ALTER TABLE booking_requests ADD COLUMN IF NOT EXISTS address_line TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE booking_requests ADD COLUMN IF NOT EXISTS city TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE booking_requests ADD COLUMN IF NOT EXISTS region TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE booking_requests ADD COLUMN IF NOT EXISTS postal_code TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE booking_requests ADD COLUMN IF NOT EXISTS license_plate TEXT NOT NULL DEFAULT ''`,
   `CREATE TABLE IF NOT EXISTS date_blocks (
     id TEXT PRIMARY KEY,
     start_date TEXT NOT NULL,

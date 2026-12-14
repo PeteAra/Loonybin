@@ -1,4 +1,4 @@
-import { createRequest, validateRequest } from "@/lib/bookings";
+import { startCheckout, validateRequest } from "@/lib/bookings";
 import { clientIp, fail, json } from "@/lib/http";
 
 export const runtime = "nodejs";
@@ -15,18 +15,26 @@ export async function POST(request: Request) {
     hits.set(ip, recent);
 
     const body = (await request.json()) as Record<string, unknown>;
-    const booking = await createRequest(
-      validateRequest({
-        checkIn: String(body.checkIn ?? ""),
-        checkOut: String(body.checkOut ?? ""),
-        guests: Number(body.guests),
-        name: String(body.name ?? ""),
-        email: String(body.email ?? ""),
-        phone: String(body.phone ?? ""),
-        message: String(body.message ?? ""),
-      }),
-    );
-    return json({ id: booking.id });
+    const validated = validateRequest({
+      checkIn: String(body.checkIn ?? ""),
+      checkOut: String(body.checkOut ?? ""),
+      guests: body.guests == null || body.guests === "" ? 0 : Number(body.guests),
+      name: String(body.name ?? ""),
+      email: String(body.email ?? ""),
+      phone: String(body.phone ?? ""),
+      addressLine: String(body.addressLine ?? ""),
+      city: String(body.city ?? ""),
+      region: String(body.region ?? ""),
+      postalCode: String(body.postalCode ?? ""),
+      licensePlate: String(body.licensePlate ?? ""),
+      message: String(body.message ?? ""),
+    });
+    const checkout = await startCheckout({
+      ...validated,
+      pontoon: body.pontoon === true,
+      pontoonDays: Number(body.pontoonDays),
+    });
+    return json({ url: checkout.url });
   } catch (error) {
     return fail(error);
   }

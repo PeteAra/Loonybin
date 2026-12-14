@@ -139,6 +139,11 @@ export async function sendPaidEmails(booking: {
   checkOut: string;
   guests: number;
   amountCents: number | null;
+  addressLine?: string;
+  city?: string;
+  region?: string;
+  postalCode?: string;
+  licensePlate?: string;
 }) {
   const times = cabin.stay.timesArePlaceholder
     ? `<p>Sample times for now: check-in ${escapeHtml(cabin.stay.checkIn)}, check-out ${escapeHtml(cabin.stay.checkOut)}. The host will confirm the real times.</p>`
@@ -164,6 +169,7 @@ export async function sendPaidEmails(booking: {
       "Payment received",
       `${stayLine(booking.checkIn, booking.checkOut, booking.guests)}
       <p>${escapeHtml(booking.name)} · ${escapeHtml(booking.email)}</p>
+      ${booking.addressLine ? `<p>${escapeHtml([booking.addressLine, booking.city, booking.region, booking.postalCode].filter(Boolean).join(", "))}${booking.licensePlate ? ` · Plate ${escapeHtml(booking.licensePlate)}` : ""}</p>` : ""}
       ${priceNote(booking.amountCents)}`,
     ),
   });

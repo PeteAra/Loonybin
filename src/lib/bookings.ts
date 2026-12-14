@@ -6,11 +6,12 @@ import {
   addIsoDays,
   eachNight,
   isIsoDate,
+  nightsBetween,
   rangesOverlap,
   todayInCabinTz,
 } from "@/lib/dates";
 import { sendApprovedEmail, sendDeclinedEmail, sendPaidEmails, sendRequestEmails } from "@/lib/email";
-import { quoteStay } from "@/lib/pricing";
+import { pontoonDayLimit, quoteStay } from "@/lib/pricing";
 import { siteUrl } from "@/lib/site";
 import { getStripe } from "@/lib/stripe";
 import { signToken } from "@/lib/tokens";
@@ -35,6 +36,11 @@ type RequestInput = {
   name: string;
   email: string;
   phone: string;
+  addressLine: string;
+  city: string;
+  region: string;
+  postalCode: string;
+  licensePlate: string;
   message: string;
 };
 
@@ -45,13 +51,21 @@ function mapBooking(row: Record<string, unknown>): Booking {
     id: String(row.id),
     checkIn: String(row.check_in),
     checkOut: String(row.check_out),
-    guests: Number(row.guests),
+    guests: Number(row.guests ?? 0),
     name: String(row.guest_name),
     email: String(row.email),
     phone: String(row.phone ?? ""),
+    addressLine: String(row.address_line ?? ""),
+    city: String(row.city ?? ""),
+    region: String(row.region ?? ""),
+    postalCode: String(row.postal_code ?? ""),
+    licensePlate: String(row.license_plate ?? ""),
     message: String(row.message ?? ""),
     status: String(row.status) as BookingStatus,
     amountCents: row.amount_cents == null ? null : Number(row.amount_cents),
+    pontoonCents: Number(row.pontoon_cents ?? 0),
+    pontoonDays: Number.isInteger(Number(row.pontoon_days)) ? Number(row.pontoon_days) : 0,
+    pontoonTermsAcceptedAt: row.pontoon_terms_accepted_at ? String(row.pontoon_terms_accepted_at) : null,
     stripeSessionId: row.stripe_session_id ? String(row.stripe_session_id) : null,
     paymentUrl: row.payment_url ? String(row.payment_url) : null,
     holdExpiresAt: row.hold_expires_at ? String(row.hold_expires_at) : null,
@@ -97,23 +111,33 @@ async function outsideConflict(checkIn: string, checkOut: string) {
 export function validateRequest(body: Partial<RequestInput>): RequestInput {
   const checkIn = String(body.checkIn ?? "");
   const checkOut = String(body.checkOut ?? "");
-  const guests = Number(body.guests);
+  const guests = body.guests == null ? 0 : Number(body.guests);
   const name = String(body.name ?? "").trim();
   const email = String(body.email ?? "").trim();
   const phone = String(body.phone ?? "").trim();
+  const addressLine = String(body.addressLine ?? "").trim();
+  const city = String(body.city ?? "").trim();
+  const region = String(body.region ?? "").trim();
+  const postalCode = String(body.postalCode ?? "").trim();
+  const licensePlate = String(body.licensePlate ?? "").trim();
   const message = String(body.message ?? "").trim();
 
   if (!isIsoDate(checkIn) || !isIsoDate(checkOut)) throw new HttpError("Choose check-in and check-out dates.");
   if (checkIn < todayInCabinTz()) throw new HttpError("Check-in can't be in the past.");
-  if (!Number.isInteger(guests) || guests < 1 || guests > cabin.maxGuests) {
-    throw new HttpError(`Requests can include up to ${cabin.maxGuests} guests.`);
+  if (!Number.isInteger(guests) || guests < 0 || guests > cabin.maxGuests) {
+    throw new HttpError(`Guest count has to be from 0 to ${cabin.maxGuests}.`);
   }
   if (name.length < 1 || name.length > 120) throw new HttpError("Add the name for the reservation.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) throw new HttpError("Add a valid email.");
   if (phone.replace(/\D/g, "").length < 7 || phone.length > 40) throw new HttpError("Add a phone number.");
+  if (addressLine.length < 1 || addressLine.length > 160) throw new HttpError("Add the street address.");
+  if (city.length < 1 || city.length > 80) throw new HttpError("Add the city.");
+  if (region.length < 2 || region.length > 40) throw new HttpError("Add the state.");
+  if (!/^\d{5}(-\d{4})?$/.test(postalCode)) throw new HttpError("Add a ZIP code.");
+  if (licensePlate.length < 1 || licensePlate.length > 12) throw new HttpError("Add the license plate.");
   if (message.length > 2000) throw new HttpError("The note is too long.");
   quoteStay(checkIn, checkOut);
-  return { checkIn, checkOut, guests, name, email, phone, message };
+  return { checkIn, checkOut, guests, name, email, phone, addressLine, city, region, postalCode, licensePlate, message };
 }
 
 export async function createRequest(input: RequestInput) {
@@ -153,6 +177,95 @@ export async function createRequest(input: RequestInput) {
     console.error("Request email failed", error);
   }
   return booking;
+}
+
+export async function startCheckout(input: RequestInput & { pontoon: boolean; pontoonDays: number }) {
+  if (!getStripe()) throw new HttpError("Card payments aren't available yet.", 503);
+  const pontoonDays = input.pontoon ? input.pontoonDays : 0;
+  const quote = quoteStay(input.checkIn, input.checkOut, pontoonDays);
+  if (input.pontoon && quote.pontoonDays < 1) {
+    throw new HttpError("Choose how many days you want the pontoon.", 400);
+  }
+  const db = await getDatabase();
+  const hold = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+  const booking = await db.transaction(async (query) => {
+    await query(`SELECT pg_advisory_xact_lock(482910)`);
+    await expireHolds(query);
+    if ((await localConflict(query, input.checkIn, input.checkOut)) || (await outsideConflict(input.checkIn, input.checkOut))) {
+      throw new HttpError("Those nights are already taken.", 409);
+    }
+    const rows = await query(
+      `INSERT INTO booking_requests
+        (id, check_in, check_out, guests, guest_name, email, phone, address_line, city, region, postal_code, license_plate, message, status, amount_cents, pontoon_cents, pontoon_days, pontoon_terms_accepted_at, hold_expires_at, created_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,'approved',$14,$15,$16,NULL,$17,$18)
+       RETURNING *`,
+      [
+        crypto.randomUUID(),
+        input.checkIn,
+        input.checkOut,
+        input.guests,
+        input.name,
+        input.email,
+        input.phone,
+        input.addressLine,
+        input.city,
+        input.region,
+        input.postalCode,
+        input.licensePlate,
+        input.message,
+        quote.totalCents,
+        quote.pontoonCents,
+        quote.pontoonDays,
+        hold,
+        nowIso(),
+      ],
+    );
+    return mapBooking(rows[0]);
+  });
+
+  try {
+    const url = await ensurePaymentLink(booking);
+    return { url };
+  } catch (error) {
+    const current = await getBooking(booking.id);
+    await expireStripeSession(current?.stripeSessionId ?? null);
+    await releaseUnpaid(booking.id);
+    throw error;
+  }
+}
+
+async function releaseUnpaid(id: string) {
+  const db = await getDatabase();
+  await db.query(
+    `UPDATE booking_requests
+     SET status = 'expired', stripe_session_id = NULL, payment_url = NULL
+     WHERE id = $1 AND status = 'approved'`,
+    [id],
+  );
+}
+
+export async function bookingFromCheckoutSession(sessionId: string) {
+  if (!sessionId || sessionId.length > 200 || sessionId.includes("{")) return null;
+  const stripe = getStripe();
+  if (!stripe) return { paid: false, checkIn: "", checkOut: "" };
+  try {
+    const session = await stripe.checkout.sessions.retrieve(sessionId);
+    const bookingId = session.metadata?.bookingId ?? "";
+    if (!bookingId) return { paid: false, checkIn: "", checkOut: "" };
+    if (session.payment_status === "paid") {
+      try {
+        await markPaid(bookingId);
+      } catch {
+        // Already paid, or the webhook won the race.
+      }
+    }
+    const booking = await getBooking(bookingId);
+    if (!booking) return { paid: false, checkIn: "", checkOut: "" };
+    return { paid: booking.status === "paid", checkIn: booking.checkIn, checkOut: booking.checkOut };
+  } catch {
+    console.error("Checkout return failed");
+    return { paid: false, checkIn: "", checkOut: "" };
+  }
 }
 
 export async function getBooking(id: string) {
@@ -278,31 +391,57 @@ export async function ensurePaymentLink(booking: Booking) {
   if (expiresAt < Math.floor(Date.now() / 1000) + 30 * 60) {
     throw new HttpError("The hold is almost over. Ask the guest to request the dates again.", 409);
   }
-  const nights = quoteStay(fresh.checkIn, fresh.checkOut).nights;
+  const pontoonDays =
+    fresh.pontoonDays > 0
+      ? fresh.pontoonDays
+      : fresh.pontoonCents > 0
+        ? pontoonDayLimit(nightsBetween(fresh.checkIn, fresh.checkOut))
+        : 0;
+  const quote = quoteStay(fresh.checkIn, fresh.checkOut, pontoonDays);
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
     customer_email: fresh.email,
     expires_at: expiresAt,
-    success_url: `${siteUrl()}/booking/confirmed?session_id={CHECKOUT_SESSION_ID}`,
+    success_url: `${siteUrl()}/?session_id={CHECKOUT_SESSION_ID}#booking`,
     cancel_url: `${siteUrl()}/booking/cancelled`,
     metadata: { bookingId: fresh.id },
-    line_items: [
-      {
-        quantity: 1,
-        price_data: {
-          currency: "usd",
-          unit_amount: fresh.amountCents ?? quoteStay(fresh.checkIn, fresh.checkOut).totalCents,
-          product_data: {
-            name: `The Loony'Bin · ${fresh.checkIn} to ${fresh.checkOut}`,
-            description: `${nights} nights, party of ${fresh.guests}`,
-          },
-        },
-      },
-    ],
+    line_items: checkoutLineItems(fresh, quote),
   });
   if (!session.url) throw new HttpError("Stripe did not return a payment link.", 502);
   await savePayment(fresh.id, session.id, session.url);
   return session.url;
+}
+
+function checkoutLineItems(booking: Booking, quote: ReturnType<typeof quoteStay>) {
+  const rows: { name: string; description?: string; amount: number }[] = [
+    {
+      name: `The Loony'Bin · ${booking.checkIn} to ${booking.checkOut}`,
+      description: `${quote.nights} nights, party of ${booking.guests}`,
+      amount: quote.nightlyCents * quote.nights,
+    },
+    { name: "Cleaning", amount: quote.cleaningCents },
+    { name: "Lodging tax", amount: quote.taxCents },
+  ];
+  if (quote.pontoonCents > 0) {
+    rows.push({ name: `Pontoon · ${quote.pontoonDays} ${quote.pontoonDays === 1 ? "day" : "days"}`, amount: quote.pontoonCents });
+    rows.push({ name: "Sales tax", amount: quote.pontoonTaxCents });
+  }
+  const sum = rows.reduce((total, row) => total + row.amount, 0);
+  const charged = booking.amountCents ?? sum;
+  const source = sum === charged ? rows : [{ name: `The Loony'Bin · ${booking.checkIn} to ${booking.checkOut}`, description: `${quote.nights} nights, party of ${booking.guests}`, amount: charged }];
+  return source
+    .filter((row) => row.amount > 0)
+    .map((row) => ({
+      quantity: 1,
+      price_data: {
+        currency: "usd" as const,
+        unit_amount: row.amount,
+        product_data: {
+          name: row.name,
+          ...(row.description ? { description: row.description } : {}),
+        },
+      },
+    }));
 }
 
 async function savePayment(id: string, sessionId: string | null, url: string) {
@@ -441,7 +580,8 @@ export async function removeBlock(id: string) {
 export function clearStripeSession(bookingId: string, sessionId: string) {
   return getDatabase().then((db) =>
     db.query(
-      `UPDATE booking_requests SET stripe_session_id = NULL, payment_url = NULL
+      `UPDATE booking_requests
+       SET status = 'expired', stripe_session_id = NULL, payment_url = NULL
        WHERE id = $1 AND stripe_session_id = $2 AND status = 'approved'`,
       [bookingId, sessionId],
     ),

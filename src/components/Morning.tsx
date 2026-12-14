@@ -3,7 +3,7 @@ import { photos } from "@/content/photos";
 
 export function Morning() {
   return (
-    <section className="grid bg-paper md:grid-cols-2" aria-label="Mornings on the deck">
+    <section id="morning" className="section-anchor grid bg-paper md:grid-cols-2" aria-label="Mornings on the deck">
       <div className="relative min-h-[70vh]">
         <Image src={photos.morning.src} alt={photos.morning.alt} fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
       </div>

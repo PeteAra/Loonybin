@@ -57,7 +57,7 @@ export function Hero() {
         Escape to The Loony ’Bin. Shorefront on the point at Lake Minnewawa.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <a href="#book" className="rounded-full bg-amber px-5 py-3 text-sm font-medium text-bark">
+          <a href="#booking" className="rounded-full bg-amber px-5 py-3 text-sm font-medium text-bark">
             Check dates
           </a>
           <a href="#stay" className="rounded-full border border-cream/50 px-5 py-3 text-sm text-cream">

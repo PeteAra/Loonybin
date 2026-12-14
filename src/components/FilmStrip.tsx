@@ -10,7 +10,7 @@ const frames = [
 
 export function FilmStrip() {
   return (
-    <section className="film-section bg-cream py-16 md:py-24" aria-label="Cabin photos">
+    <section id="photos" className="film-section section-anchor bg-cream py-16 md:py-24" aria-label="Cabin photos">
       <div className="mb-8 px-[6vw]">
         <p className="text-xs uppercase tracking-[0.22em] text-moss">The cabin</p>
         <h2 className="mt-2 max-w-xl font-serif text-4xl leading-none tracking-tight md:text-6xl">Porch, summer, loft.</h2>
