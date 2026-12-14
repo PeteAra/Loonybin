@@ -258,6 +258,11 @@ export async function bookingFromCheckoutSession(sessionId: string) {
       } catch {
         // Already paid, or the webhook won the race.
       }
+      try {
+        await sendPaidConfirmation(bookingId);
+      } catch (error) {
+        console.error("Paid email failed", error);
+      }
     }
     const booking = await getBooking(bookingId);
     if (!booking) return { paid: false, checkIn: "", checkOut: "" };
@@ -465,8 +470,8 @@ export async function markPaid(id: string) {
   const db = await getDatabase();
   const rows = await db.query(
     `UPDATE booking_requests
-     SET status = 'paid', receipt_sent = 1
-     WHERE id = $1 AND status = 'approved' AND receipt_sent = 0
+     SET status = 'paid'
+     WHERE id = $1 AND status = 'approved'
      RETURNING *`,
     [id],
   );
@@ -475,13 +480,26 @@ export async function markPaid(id: string) {
     if (existing?.status === "paid") return existing;
     throw new HttpError("This stay can't be marked paid.", 409);
   }
-  const booking = mapBooking(rows[0]);
+  return mapBooking(rows[0]);
+}
+
+async function sendPaidConfirmation(id: string) {
+  const db = await getDatabase();
+  const rows = await db.query(
+    `UPDATE booking_requests
+     SET receipt_sent = 1
+     WHERE id = $1 AND status = 'paid' AND receipt_sent = 0
+     RETURNING *`,
+    [id],
+  );
+  if (!rows[0]) return;
   try {
-    await sendPaidEmails(booking);
+    const sent = await sendPaidEmails(mapBooking(rows[0]));
+    if (!sent) await db.query(`UPDATE booking_requests SET receipt_sent = 0 WHERE id = $1`, [id]);
   } catch (error) {
     console.error("Paid email failed", error);
+    await db.query(`UPDATE booking_requests SET receipt_sent = 0 WHERE id = $1`, [id]);
   }
-  return booking;
 }
 
 export async function completeDevPayment(id: string) {
@@ -491,7 +509,9 @@ export async function completeDevPayment(id: string) {
   if (!booking.holdExpiresAt || booking.holdExpiresAt <= nowIso()) {
     throw new HttpError("The hold on these nights has expired.", 409);
   }
-  return markPaid(id);
+  const paid = await markPaid(id);
+  await sendPaidConfirmation(id);
+  return paid;
 }
 
 export async function bookedNights(from: string, to: string) {

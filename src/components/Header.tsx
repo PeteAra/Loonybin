@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { LoonMark } from "@/components/LoonMark";
+import { SocialLinks } from "@/components/SocialLinks";
 
 const links = [
   { href: "#stay", label: "The stay" },
@@ -25,20 +26,23 @@ export function Header() {
         solid ? "border-b border-bark/10 bg-paper/90 text-bark backdrop-blur" : "text-cream"
       }`}
     >
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4">
-        <a href="#top" aria-label="The Loony'Bin" className="inline-flex items-center">
-          <LoonMark className="aspect-[397/200] h-14 w-auto" />
+      <div className="relative mx-auto flex max-w-6xl items-center justify-between gap-3 py-4 pl-5 pr-8">
+        <a href="#top" aria-label="The Loony'Bin" className="relative z-10 inline-flex shrink-0 items-center">
+          <LoonMark className="aspect-[397/200] h-10 w-auto md:h-14" />
         </a>
-        <nav className="hidden items-center gap-6 text-sm md:flex" aria-label="Page">
+        <nav className="flex items-center gap-3 text-sm md:absolute md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:gap-6" aria-label="Page">
           {links.map((link) => (
-            <a key={link.href} href={link.href} className="hover:text-amber">
+            <a key={link.href} href={link.href} className="whitespace-nowrap hover:text-amber">
               {link.label}
             </a>
           ))}
         </nav>
-        <a href="#booking" className="rounded-full bg-amber px-4 py-2 text-sm font-medium text-bark">
-          Check dates
-        </a>
+        <div className="relative z-10 flex shrink-0 items-center gap-6">
+          <a href="#booking" className="hidden rounded-full bg-amber px-4 py-2 text-sm font-medium text-bark md:inline-block">
+            Check dates
+          </a>
+          <SocialLinks />
+        </div>
       </div>
     </header>
   );

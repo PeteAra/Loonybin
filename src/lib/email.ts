@@ -1,6 +1,7 @@
 import { cabin } from "@/content/cabin";
 import { formatLong, formatTimestamp, nightsBetween } from "@/lib/dates";
 import { formatMoney } from "@/lib/pricing";
+import { siteUrl } from "@/lib/site";
 import { Resend } from "resend";
 
 type Mail = { to: string; subject: string; html: string };
@@ -40,7 +41,7 @@ export async function sendMail(message: Mail) {
   const key = process.env.RESEND_API_KEY;
   if (!key) {
     console.info(`\n[email skipped]\nTo: ${message.to}\nSubject: ${message.subject}\n`);
-    return;
+    return false;
   }
   const resend = new Resend(key);
   const result = await resend.emails.send({
@@ -50,6 +51,7 @@ export async function sendMail(message: Mail) {
     html: message.html,
   });
   if (result.error) throw new Error(result.error.message);
+  return true;
 }
 
 export async function sendRequestEmails(booking: {
@@ -148,29 +150,42 @@ export async function sendPaidEmails(booking: {
   const times = cabin.stay.timesArePlaceholder
     ? `<p>Sample times for now: check-in ${escapeHtml(cabin.stay.checkIn)}, check-out ${escapeHtml(cabin.stay.checkOut)}. The host will confirm the real times.</p>`
     : `<p>Check-in is ${escapeHtml(cabin.stay.checkIn)} Check-out is ${escapeHtml(cabin.stay.checkOut)}</p>`;
-  await sendMail({
+  const details = `<p>Check-in: ${escapeHtml(formatLong(booking.checkIn))}</p>
+      <p>Checkout: ${escapeHtml(formatLong(booking.checkOut))}</p>
+      <p>Party size: ${booking.guests}</p>`;
+  const sent = await sendMail({
     to: booking.email,
     subject: "You're booked at The Loony'Bin",
     html: shell(
       "The nights are yours",
-      `<p>${escapeHtml(booking.name)}, the stay is booked.</p>
-      ${stayLine(booking.checkIn, booking.checkOut, booking.guests)}
+      `<p>${escapeHtml(booking.name)}, your payment went through and the stay is booked.</p>
+      ${details}
       ${priceNote(booking.amountCents)}
       ${times}
-      <p>Lake Minnewawa, near McGregor. We'll be in touch before you arrive.</p>`,
+      <p>Lake Minnewawa, near McGregor. We'll be in touch before you arrive.</p>
+      ${button(siteUrl(), "Back to the site")}`,
     ),
   });
   const host = process.env.HOST_EMAIL;
-  if (!host) return;
-  await sendMail({
-    to: host,
-    subject: `Paid · ${formatLong(booking.checkIn)}`,
-    html: shell(
-      "Payment received",
-      `${stayLine(booking.checkIn, booking.checkOut, booking.guests)}
-      <p>${escapeHtml(booking.name)} · ${escapeHtml(booking.email)}</p>
+  if (!host) {
+    console.info("[host email skipped] HOST_EMAIL is not set");
+    return sent;
+  }
+  try {
+    await sendMail({
+      to: host,
+      subject: `Someone just booked · ${formatLong(booking.checkIn)}`,
+      html: shell(
+        "Someone just booked",
+        `<p>${escapeHtml(booking.name)} booked The Loony'Bin.</p>
+      ${details}
+      <p>${escapeHtml(booking.email)}</p>
       ${booking.addressLine ? `<p>${escapeHtml([booking.addressLine, booking.city, booking.region, booking.postalCode].filter(Boolean).join(", "))}${booking.licensePlate ? ` · Plate ${escapeHtml(booking.licensePlate)}` : ""}</p>` : ""}
       ${priceNote(booking.amountCents)}`,
-    ),
-  });
+      ),
+    });
+  } catch (error) {
+    console.error("Host paid email failed", error);
+  }
+  return sent;
 }

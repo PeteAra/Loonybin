@@ -7,7 +7,7 @@ import { photos } from "@/content/photos";
 const lines = [
   "The end of the peninsula, after the trees thin out.",
   "A new hot tub on the deck. Steam over a still lake.",
-  "Pick your nights and pay on this page.",
+  "Pick your nights and skip the booking-site markup.",
 ];
 
 const frames = [
