@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { photos } from "@/content/photos";
 
@@ -37,10 +37,34 @@ const pixels: Record<string, [number, number]> = {
   "/photos/winter.jpg": [1350, 1800],
 };
 
+function columnsForWidth() {
+  if (window.matchMedia("(min-width: 1024px)").matches) return 3;
+  if (window.matchMedia("(min-width: 640px)").matches) return 2;
+  return 1;
+}
+
 export function StayGallery() {
   const [index, setIndex] = useState(0);
+  const [columns, setColumns] = useState(1);
   const touch = useRef({ x: 0, y: 0, swiped: false });
-  const last = Math.max(0, slides.length - 2);
+  const last = Math.max(0, slides.length - columns);
+
+  useLayoutEffect(() => {
+    const wide = window.matchMedia("(min-width: 1024px)");
+    const mid = window.matchMedia("(min-width: 640px)");
+    const apply = () => {
+      const next = columnsForWidth();
+      setColumns(next);
+      setIndex((current) => Math.min(current, Math.max(0, slides.length - next)));
+    };
+    apply();
+    wide.addEventListener("change", apply);
+    mid.addEventListener("change", apply);
+    return () => {
+      wide.removeEventListener("change", apply);
+      mid.removeEventListener("change", apply);
+    };
+  }, []);
 
   function go(next: number) {
     setIndex(Math.max(0, Math.min(last, next)));
@@ -75,15 +99,15 @@ export function StayGallery() {
       <div className="overflow-hidden" aria-label="Cabin photos" onClick={onPhotoClick} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         <div
           className="flex w-full gap-3 transition-transform duration-500 ease-out motion-reduce:transition-none"
-          style={{ transform: `translateX(calc(${-index} * (50% + 0.375rem)))` }}
+          style={{ transform: `translateX(calc(${-index} * ((100% + 0.75rem) / ${columns})))` }}
         >
           {slides.map((group) => (
-            <div key={group.map((photo) => photo.src).join()} className="flex w-[calc(50%-0.375rem)] shrink-0 flex-col gap-3">
+            <div key={group.map((photo) => photo.src).join()} className="flex w-full shrink-0 flex-col gap-3 sm:w-[calc(50%-0.375rem)] lg:w-[calc((100%-1.5rem)/3)]">
               {group.map((photo) => {
                 const [width, height] = pixels[photo.src];
                 return (
                   <figure key={photo.src}>
-                    <Image src={photo.src} alt={photo.alt} width={width} height={height} sizes="(min-width: 768px) 36rem, 50vw" className="pointer-events-none h-auto w-full" />
+                    <Image src={photo.src} alt={photo.alt} width={width} height={height} sizes="(min-width: 1024px) 24rem, (min-width: 640px) 50vw, 100vw" className="pointer-events-none h-auto w-full" />
                   </figure>
                 );
               })}
@@ -92,12 +116,12 @@ export function StayGallery() {
         </div>
       </div>
       {index > 0 ? (
-        <button type="button" aria-label="Previous photo" className="absolute top-1/2 left-3 z-10 grid size-16 -translate-y-1/2 place-items-center rounded-full bg-cream/40 text-bark opacity-0 transition duration-300 pointer-events-none group-hover:pointer-events-auto group-hover:opacity-100 hover:bg-green hover:text-cream" onClick={() => go(index - 1)}>
+        <button type="button" aria-label="Previous photo" className="absolute top-1/2 left-3 z-10 grid size-16 -translate-y-1/2 place-items-center rounded-full bg-cream/75 text-bark opacity-0 transition duration-300 pointer-events-none group-hover:pointer-events-auto group-hover:opacity-100 hover:bg-green hover:text-cream" onClick={() => go(index - 1)}>
           <Arrow direction="left" />
         </button>
       ) : null}
       {index < last ? (
-        <button type="button" aria-label="Next photo" className="absolute top-1/2 right-3 z-10 grid size-16 -translate-y-1/2 place-items-center rounded-full bg-cream/40 text-bark opacity-0 transition duration-300 pointer-events-none group-hover:pointer-events-auto group-hover:opacity-100 hover:bg-green hover:text-cream" onClick={() => go(index + 1)}>
+        <button type="button" aria-label="Next photo" className="absolute top-1/2 right-3 z-10 grid size-16 -translate-y-1/2 place-items-center rounded-full bg-cream/75 text-bark opacity-0 transition duration-300 pointer-events-none group-hover:pointer-events-auto group-hover:opacity-100 hover:bg-green hover:text-cream" onClick={() => go(index + 1)}>
           <Arrow direction="right" />
         </button>
       ) : null}
