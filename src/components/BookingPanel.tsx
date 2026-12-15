@@ -180,12 +180,12 @@ export function BookingPanel({ paidStay = null }: { paidStay?: PaidStay | null }
     return "";
   }
 
-  const summary = quote
-    // ? `${quote.nights} night${quote.nights === 1 ? "" : "s"} · ${guests ? `party of ${guests} · ` : ""}${formatMoney(quote.totalCents)}`
-    ? `${quote.nights} night${quote.nights === 1 ? "" : "s"} · ${formatMoney(quote.totalCents)}`
-    : checkIn
-      ? "Choose a checkout date"
-      : "Select dates";
+  // Mobile sticky bar copy. The bar is commented out below.
+  // const summary = quote
+  //   ? `${quote.nights} night${quote.nights === 1 ? "" : "s"} · ${formatMoney(quote.totalCents)}`
+  //   : checkIn
+  //     ? "Choose a checkout date"
+  //     : "Select dates";
 
   if (confirmation) {
     return (
@@ -244,7 +244,7 @@ export function BookingPanel({ paidStay = null }: { paidStay?: PaidStay | null }
   */
 
   return (
-    <section id="booking" className="section-anchor bg-paper px-5 py-16 pb-28 md:py-24">
+    <section id="booking" className="section-anchor bg-paper px-5 py-16 md:py-24">
       <div className="mx-auto max-w-xl">
         <p className="text-xs uppercase tracking-[0.22em] text-moss">Book</p>
         <h2 className="mt-3 font-serif text-4xl leading-tight md:text-5xl">Check the lake calendar.</h2>
@@ -372,6 +372,7 @@ export function BookingPanel({ paidStay = null }: { paidStay?: PaidStay | null }
       ) : null}
       {calendarOpen ? <button type="button" aria-label="Close dates" className="fixed inset-0 z-[60] bg-bark/30" onClick={() => setCalendarOpen(false)} /> : null}
 
+      {/* Mobile sticky bar: "Select dates" and Reserve. Hidden on desktop with md:hidden.
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-bark/10 bg-paper/95 px-4 py-3 backdrop-blur md:hidden">
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm">{summary}</p>
@@ -380,6 +381,7 @@ export function BookingPanel({ paidStay = null }: { paidStay?: PaidStay | null }
           </button>
         </div>
       </div>
+      */}
     </section>
   );
 }
