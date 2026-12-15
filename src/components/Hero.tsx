@@ -6,6 +6,7 @@ import { photos } from "@/content/photos";
 
 export function Hero() {
   const [play, setPlay] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -25,15 +26,16 @@ export function Hero() {
         sizes="100vw"
         className="object-cover"
       />
-      {play ? (
+      {play && !failed ? (
         <video
-          className="absolute inset-0 h-full w-full object-cover"
+          className="hero-video absolute inset-0 h-full w-full object-cover"
           autoPlay
           muted
           loop
           playsInline
           poster={photos.winter.src}
           aria-hidden="true"
+          onError={() => setFailed(true)}
         >
           <source src="/video/hero.mp4" type="video/mp4" />
         </video>
