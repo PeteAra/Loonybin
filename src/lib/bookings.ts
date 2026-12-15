@@ -628,6 +628,27 @@ export async function addBlock(firstNight: string, lastNight: string, reason: st
   });
 }
 
+export async function deletePaidBooking(id: string) {
+  const db = await getDatabase();
+  const rows = await db.query(`SELECT * FROM booking_requests WHERE id = $1`, [id]);
+  if (!rows[0]) throw new HttpError("That booking was not found.", 404);
+  const booking = mapBooking(rows[0]);
+  if (booking.status !== "paid") throw new HttpError("Only a booked stay can be removed.", 409);
+
+  const refund = await refundableStripeCents(booking);
+  let refundedCents = 0;
+  let note = `Removed. No refund was possible. ${refund.reason}`;
+  if (refund.cents > 0) {
+    await refundStripeDifference(booking, refund.cents, "delete");
+    refundedCents = refund.cents;
+    note = `Removed. Refunded the full remaining payment, ${formatRefund(refundedCents)}, through Stripe.`;
+  }
+
+  const removed = await db.query(`DELETE FROM booking_requests WHERE id = $1 AND status = 'paid' RETURNING id`, [id]);
+  if (!removed[0]) throw new HttpError("That booking was not found.", 404);
+  return { refundedCents, note };
+}
+
 export async function removeBlock(id: string) {
   const db = await getDatabase();
   await db.query(`DELETE FROM date_blocks WHERE id = $1`, [id]);
@@ -710,6 +731,23 @@ function quotedStay(checkIn: string, checkOut: string, pontoonDays: number) {
 
 function formatRefund(cents: number) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
+}
+
+async function refundableStripeCents(booking: Booking) {
+  const stripe = getStripe();
+  if (!stripe) return { cents: 0, reason: "Card refunds aren't available." };
+  if (!booking.stripeSessionId) return { cents: 0, reason: "This stay has no Stripe payment." };
+  const session = await stripe.checkout.sessions.retrieve(booking.stripeSessionId);
+  const intent = session.payment_intent;
+  const paymentIntentId = typeof intent === "string" ? intent : intent?.id ?? "";
+  if (!paymentIntentId || session.payment_status !== "paid") {
+    return { cents: 0, reason: "This stay has no Stripe payment." };
+  }
+  const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId, { expand: ["latest_charge"] });
+  const charge = paymentIntent.latest_charge;
+  const left = charge && typeof charge !== "string" ? charge.amount - charge.amount_refunded : paymentIntent.amount_received;
+  if (left <= 0) return { cents: 0, reason: "Stripe has nothing left to refund." };
+  return { cents: left, reason: "" };
 }
 
 async function refundStripeDifference(booking: Booking, amount: number, changeKey: string) {

@@ -193,6 +193,8 @@ function EditBooking({ booking, onClose, onSaved }: { booking: Booking; onClose:
   const [pontoonDays, setPontoonDays] = useState(booking.pontoonDays > 0 ? booking.pontoonDays : 1);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState<0 | 1 | 2>(0);
+  const [removing, setRemoving] = useState(false);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -245,6 +247,21 @@ function EditBooking({ booking, onClose, onSaved }: { booking: Booking; onClose:
     }
   }
 
+  async function removeBooking() {
+    if (confirmRemove !== 2 || removing || saving) return;
+    setRemoving(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/host/requests/${booking.id}/edit`, { method: "DELETE" });
+      const body = (await response.json()) as { error?: string; note?: string };
+      if (!response.ok) throw new Error(body.error || "That didn't work.");
+      await onSaved(body.note || "Removed.");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "That didn't work.");
+      setRemoving(false);
+    }
+  }
+
   return (
     <div className="fixed inset-0 z-[80] flex items-end justify-center p-3 sm:items-center sm:p-6">
       <button type="button" aria-label="Close" className="absolute inset-0 bg-bark/45" onClick={onClose} />
@@ -288,9 +305,34 @@ function EditBooking({ booking, onClose, onSaved }: { booking: Booking; onClose:
         ) : null}
         {quoteError ? <p className="mt-4 text-sm text-amber-deep">{quoteError}</p> : null}
         {error ? <p className="mt-4 text-sm text-amber-deep">{error}</p> : null}
-        <button type="submit" disabled={!quote || saving} className="mt-5 w-full rounded-full bg-green-hover px-5 py-3 text-sm text-cream disabled:opacity-40">
+        <button type="submit" disabled={!quote || saving || removing || confirmRemove > 0} className="mt-5 w-full rounded-full bg-green-hover px-5 py-3 text-sm text-cream disabled:opacity-40">
           {saving ? "Saving…" : refundCents > 0 ? "Save and refund the difference" : "Save"}
         </button>
+        {confirmRemove === 0 ? (
+          <button type="button" disabled={saving || removing} className="mt-3 w-full rounded-full border border-bark/20 px-5 py-3 text-sm disabled:opacity-40" onClick={() => setConfirmRemove(1)}>
+            Remove booking
+          </button>
+        ) : null}
+        {confirmRemove === 1 ? (
+          <div className="mt-4 border border-bark/10 bg-cream p-4">
+            <p className="text-sm">Are you sure you want to remove this booking?</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" className="rounded-full border border-bark/20 px-4 py-2 text-sm" onClick={() => setConfirmRemove(2)}>Yes, continue</button>
+              <button type="button" className="rounded-full border border-bark/20 px-4 py-2 text-sm" onClick={() => setConfirmRemove(0)}>Keep the booking</button>
+            </div>
+          </div>
+        ) : null}
+        {confirmRemove === 2 ? (
+          <div className="mt-4 border border-bark/10 bg-cream p-4">
+            <p className="text-sm">Permanently delete {booking.name}&apos;s booking? This cannot be undone. Stripe will be asked to refund whatever is still on the card.</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" disabled={removing} className="rounded-full bg-green-hover px-4 py-2 text-sm text-cream disabled:opacity-40" onClick={() => void removeBooking()}>
+                {removing ? "Removing…" : "Permanently delete"}
+              </button>
+              <button type="button" disabled={removing} className="rounded-full border border-bark/20 px-4 py-2 text-sm" onClick={() => setConfirmRemove(1)}>Go back</button>
+            </div>
+          </div>
+        ) : null}
       </form>
     </div>
   );
