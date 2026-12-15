@@ -11,7 +11,7 @@ export function Morning() {
         <div className="max-w-md">
           <p className="text-xs uppercase tracking-[0.22em] text-moss">Mornings</p>
           <h2 className="mt-3 font-serif text-4xl leading-tight md:text-6xl">Breakfast on the deck, the lake still flat.</h2>
-          <p className="mt-5 text-lg leading-relaxed text-bark/80">The loon glass stays out here. So do the chairs, pointed at the water.</p>
+          <p className="mt-5 text-lg leading-relaxed text-bark/80">Born at the bakery down the road, best eaten with lake water still on your fingers.</p>
         </div>
       </div>
     </section>

@@ -52,8 +52,8 @@ export function Hero() {
           New this season
           <span className="text-cream/85">Hot tub</span>
         </p>
-        <h1 className="mt-6 max-w-4xl font-serif text-[clamp(3.1rem,8vw,6.6rem)] leading-[0.9] tracking-[-0.035em] text-cream">
-          When the loons call, you answer.
+        <h1 className="mt-6 max-w-4xl font-serif text-[clamp(1.85rem,4.2vw,3.4rem)] leading-[1.15] tracking-[-0.03em] text-cream">
+          The Loony Side of the Lake — where the water's calm, the loons are loud, and the only thing checked in is your sanity at the door.
         </h1>
         <p className="mt-6 max-w-xl text-lg leading-relaxed text-cream/90">
         Escape to The Loony ’Bin. Shorefront on the point at Lake Minnewawa.
