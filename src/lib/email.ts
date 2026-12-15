@@ -163,7 +163,8 @@ export async function sendPaidEmails(booking: {
       ${priceNote(booking.amountCents)}
       ${times}
       <p>Lake Minnewawa, near McGregor. We'll be in touch before you arrive.</p>
-      ${button(siteUrl(), "Back to the site")}`,
+      ${button(siteUrl(), "Back to the site")}
+      <p>If you have any questions or need to change the booking, email loonybin@gmail.com.</p>`,
     ),
   });
   const host = process.env.HOST_EMAIL;
