@@ -35,7 +35,7 @@ export function Water() {
                   ? "Add it for the days you are already staying. The rules are on the next page."
                   : "The rental is unavailable right now. The boat stays covered until it is back in the water."}
               </p>
-              <p className="mt-4 text-sm text-amber underline underline-offset-4">Read the pontoon rules</p>
+              <p className="mt-4 text-sm text-amber underline underline-offset-4">Pontoon info</p>
               <figure className="mt-6">
                 <div className="relative aspect-[4/3] overflow-hidden">
                   <Image src={photos.pontoon.src} alt={photos.pontoon.alt} fill sizes="30rem" className="object-cover" />
