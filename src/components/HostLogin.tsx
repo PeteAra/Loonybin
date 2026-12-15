@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { BrandLink } from "@/components/LoonMark";
 
-export function HostLogin({ showDevHint }: { showDevHint: boolean }) {
+export function HostLogin() {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -39,7 +39,6 @@ export function HostLogin({ showDevHint }: { showDevHint: boolean }) {
           {pending ? "Signing in…" : "Sign in"}
         </button>
       </form>
-      {showDevHint ? <p className="mt-4 text-sm text-bark/60">Local password: loony-host</p> : null}
     </main>
   );
 }

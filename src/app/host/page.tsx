@@ -6,7 +6,7 @@ import { HostLogin } from "@/components/HostLogin";
 export const dynamic = "force-dynamic";
 
 export default async function HostPage() {
-  if (!(await isHost())) return <HostLogin showDevHint={!process.env.HOST_PASSWORD && process.env.NODE_ENV !== "production"} />;
+  if (!(await isHost())) return <HostLogin />;
   const overview = await getOverview();
   return <HostDashboard initial={overview} />;
 }
