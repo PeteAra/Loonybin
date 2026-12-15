@@ -116,28 +116,30 @@ export function HostDashboard({ initial }: { initial: Overview }) {
                 <a className="underline" href={request.paymentUrl}>{request.paymentUrl}</a>
               </p>
             ) : null}
-            <div className="mt-3 flex flex-wrap gap-2">
-              {request.status === "pending" ? (
-                <button type="button" className="rounded-full bg-green px-4 py-2 text-sm text-cream" disabled={pendingId === request.id} onClick={() => void act(`/api/host/requests/${request.id}/approve`, request.id)}>
-                  Approve
-                </button>
-              ) : null}
-              {request.status === "approved" ? (
-                <button type="button" className="rounded-full border border-bark/20 px-4 py-2 text-sm" disabled={pendingId === request.id} onClick={() => void act(`/api/host/requests/${request.id}/payment-link`, request.id)}>
-                  Email the payment link
-                </button>
-              ) : null}
-              {request.status === "pending" || request.status === "approved" ? (
+            {request.status === "pending" || request.status === "approved" ? (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {request.status === "pending" ? (
+                  <button type="button" className="rounded-full bg-green px-4 py-2 text-sm text-cream" disabled={pendingId === request.id} onClick={() => void act(`/api/host/requests/${request.id}/approve`, request.id)}>
+                    Approve
+                  </button>
+                ) : null}
+                {request.status === "approved" ? (
+                  <button type="button" className="rounded-full border border-bark/20 px-4 py-2 text-sm" disabled={pendingId === request.id} onClick={() => void act(`/api/host/requests/${request.id}/payment-link`, request.id)}>
+                    Email the payment link
+                  </button>
+                ) : null}
                 <button type="button" className="rounded-full border border-bark/20 px-4 py-2 text-sm" disabled={pendingId === request.id} onClick={() => void act(`/api/host/requests/${request.id}/decline`, request.id)}>
                   Decline
                 </button>
-              ) : null}
-              {request.status === "paid" ? (
-                <button type="button" className="rounded-full border border-bark/20 px-4 py-2 text-sm" onClick={() => { setError(""); setNotice(""); setEditing(request); }}>
+              </div>
+            ) : null}
+            {request.status === "paid" ? (
+              <div className="mt-3 flex justify-end">
+                <button type="button" className="rounded-full bg-green-hover px-4 py-2 text-sm text-cream transition-colors duration-200 hover:bg-black" onClick={() => { setError(""); setNotice(""); setEditing(request); }}>
                   Edit
                 </button>
-              ) : null}
-            </div>
+              </div>
+            ) : null}
           </article>
         ))}
       </div>
