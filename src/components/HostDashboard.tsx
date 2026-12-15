@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { BrandLink } from "@/components/LoonMark";
 import { cabin } from "@/content/cabin";
-import type { Booking, DateBlock } from "@/lib/booking-types";
+import { HOST_TEST_MESSAGE, type Booking, type DateBlock } from "@/lib/booking-types";
 import { addIsoDays, formatLong, formatTimestamp, nightsBetween } from "@/lib/dates";
 import { formatMoney, pontoonDayLimit, quoteStay } from "@/lib/pricing";
 
@@ -65,6 +65,24 @@ export function HostDashboard({ initial }: { initial: Overview }) {
     await refresh();
   }
 
+  async function startTestCharge(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setError("");
+    setNotice("");
+    const response = await fetch("/api/host/test-charge", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: form.get("email") }),
+    });
+    const body = (await response.json()) as { error?: string; url?: string };
+    if (!response.ok || !body.url) {
+      setError(body.error || "The test charge didn't open.");
+      return;
+    }
+    window.location.assign(body.url);
+  }
+
   return (
     <main className="mx-auto max-w-5xl px-5 py-10">
       <div className="flex items-center justify-between gap-4">
@@ -107,7 +125,11 @@ export function HostDashboard({ initial }: { initial: Overview }) {
                 {request.licensePlate ? ` · Plate ${request.licensePlate}` : ""}
               </p>
             ) : null}
-            {request.message ? <p className="mt-2 text-sm">{request.message}</p> : null}
+            {request.message === HOST_TEST_MESSAGE ? (
+              <p className="mt-2 text-sm text-amber-deep">Test charge. Not a real stay.</p>
+            ) : request.message ? (
+              <p className="mt-2 text-sm">{request.message}</p>
+            ) : null}
             {request.holdExpiresAt && request.status === "approved" ? (
               <p className="mt-2 text-sm text-bark/70">Hold until {formatTimestamp(request.holdExpiresAt)}</p>
             ) : null}
@@ -143,6 +165,17 @@ export function HostDashboard({ initial }: { initial: Overview }) {
           </article>
         ))}
       </div>
+
+      <section className="mt-14 border border-amber-deep/40 bg-paper p-4">
+        <h2 className="font-serif text-3xl">Test charge</h2>
+        <p className="mt-2 max-w-2xl text-sm text-bark/70">Charges $2 on Stripe and is labeled Test booking. It does not block the calendar. After the card goes through, the guest confirmation and the host notification both send, the same as a real booking.</p>
+        <form onSubmit={startTestCharge} className="mt-4 flex flex-wrap items-end gap-3">
+          <label className="text-sm">Confirmation email
+            <input name="email" type="email" required autoComplete="email" className="mt-1 block w-64 border border-bark/15 bg-paper px-3 py-2" />
+          </label>
+          <button type="submit" className="rounded-full bg-green-hover px-4 py-2 text-sm text-cream transition-colors duration-200 hover:bg-black">Charge $2</button>
+        </form>
+      </section>
 
       <h2 className="mt-14 font-serif text-4xl">Blocked nights</h2>
       <form onSubmit={addBlock} className="mt-4 grid gap-3 md:grid-cols-[1fr_1fr_1fr_auto] md:items-end">

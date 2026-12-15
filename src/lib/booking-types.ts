@@ -1,3 +1,5 @@
+export const HOST_TEST_MESSAGE = "HOST_TEST_CHARGE";
+
 export type BookingStatus = "pending" | "approved" | "paid" | "declined" | "expired";
 
 export type Booking = {

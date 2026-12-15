@@ -15,7 +15,7 @@ import { pontoonDayLimit, quoteStay } from "@/lib/pricing";
 import { siteUrl } from "@/lib/site";
 import { getStripe } from "@/lib/stripe";
 import { signToken } from "@/lib/tokens";
-import type { Booking, BookingStatus, DateBlock } from "@/lib/booking-types";
+import { HOST_TEST_MESSAGE, type Booking, type BookingStatus, type DateBlock } from "@/lib/booking-types";
 
 export type { Booking, BookingStatus, DateBlock };
 
@@ -92,6 +92,7 @@ async function localConflict(query: Query, checkIn: string, checkOut: string, ex
   const rows = await query(
     `SELECT id FROM booking_requests
      WHERE ($1 = '' OR id <> $1)
+       AND message <> '${HOST_TEST_MESSAGE}'
        AND (status = 'paid' OR (status = 'approved' AND hold_expires_at > $2))
        AND check_in < $4 AND check_out > $3
      UNION ALL
@@ -461,6 +462,57 @@ export async function resendPaymentEmail(id: string) {
   return paymentUrl;
 }
 
+export async function startHostTestCharge(email: string) {
+  const to = email.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to) || to.length > 200) {
+    throw new HttpError("Add a valid email for the test confirmation.");
+  }
+  const stripe = getStripe();
+  if (!stripe) throw new HttpError("Card payments aren't available yet.", 503);
+  const checkIn = addIsoDays(todayInCabinTz(), 30);
+  const checkOut = addIsoDays(checkIn, 2);
+  const hold = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+  const id = crypto.randomUUID();
+  const db = await getDatabase();
+  await db.query(
+    `INSERT INTO booking_requests
+      (id, check_in, check_out, guests, guest_name, email, phone, address_line, city, region, postal_code, license_plate, message, status, amount_cents, pontoon_cents, pontoon_days, pontoon_terms_accepted_at, hold_expires_at, created_at)
+     VALUES ($1,$2,$3,0,$4,$5,'','','','','','',$6,'approved',200,0,0,NULL,$7,$8)`,
+    [id, checkIn, checkOut, "Test booking", to, HOST_TEST_MESSAGE, hold, nowIso()],
+  );
+  try {
+    const session = await stripe.checkout.sessions.create({
+      mode: "payment",
+      customer_email: to,
+      expires_at: Math.floor(Date.parse(hold) / 1000),
+      success_url: `${siteUrl()}/host`,
+      cancel_url: `${siteUrl()}/host`,
+      metadata: { bookingId: id },
+      line_items: [
+        {
+          quantity: 1,
+          price_data: {
+            currency: "usd",
+            unit_amount: 200,
+            product_data: {
+              name: "Test charge · The Loony'Bin",
+              description: "Not a real stay.",
+            },
+          },
+        },
+      ],
+    });
+    if (!session.url) throw new HttpError("Stripe did not return a payment link.", 502);
+    await savePayment(id, session.id, session.url);
+    return { url: session.url };
+  } catch (error) {
+    await db.query(`DELETE FROM booking_requests WHERE id = $1 AND status = 'approved' AND message = $2`, [id, HOST_TEST_MESSAGE]);
+    if (error instanceof HttpError) throw error;
+    console.error("Test charge failed", error);
+    throw new HttpError("The test charge didn't open.", 502);
+  }
+}
+
 export async function markPaid(id: string) {
   const db = await getDatabase();
   const rows = await db.query(
@@ -523,7 +575,8 @@ export async function bookedNights(from: string, to: string) {
   await expireHolds(db.query.bind(db));
   const stays = await db.query(
     `SELECT check_in, check_out FROM booking_requests
-     WHERE (status = 'paid' OR (status = 'approved' AND hold_expires_at > $1))
+     WHERE message <> '${HOST_TEST_MESSAGE}'
+       AND (status = 'paid' OR (status = 'approved' AND hold_expires_at > $1))
        AND check_in < $3 AND check_out > $2`,
     [nowIso(), from, to],
   );
@@ -545,7 +598,7 @@ export async function bookedNights(from: string, to: string) {
 export async function calendarFeed() {
   const db = await getDatabase();
   await expireHolds(db.query.bind(db));
-  const stays = await db.query(`SELECT id, check_in, check_out FROM booking_requests WHERE status = 'paid'`);
+  const stays = await db.query(`SELECT id, check_in, check_out FROM booking_requests WHERE status = 'paid' AND message <> '${HOST_TEST_MESSAGE}'`);
   const blocks = await db.query(`SELECT id, start_date, end_date, reason FROM date_blocks`);
   return buildIcs([
     ...stays.map((row) => ({
@@ -567,7 +620,7 @@ export async function sendDueCheckInReminders() {
   const db = await getDatabase();
   const tomorrow = addIsoDays(todayInCabinTz(), 1);
   const due = await db.query(
-    `SELECT * FROM booking_requests WHERE status = 'paid' AND check_in <= $1 AND reminder_sent = 0`,
+    `SELECT * FROM booking_requests WHERE status = 'paid' AND message <> '${HOST_TEST_MESSAGE}' AND check_in <= $1 AND reminder_sent = 0`,
     [tomorrow],
   );
   let sent = 0;
