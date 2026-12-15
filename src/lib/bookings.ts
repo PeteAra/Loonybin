@@ -10,7 +10,7 @@ import {
   rangesOverlap,
   todayInCabinTz,
 } from "@/lib/dates";
-import { sendApprovedEmail, sendDeclinedEmail, sendPaidEmails, sendRequestEmails } from "@/lib/email";
+import { sendApprovedEmail, sendCheckInReminder, sendDeclinedEmail, sendPaidEmails, sendRequestEmails } from "@/lib/email";
 import { pontoonDayLimit, quoteStay } from "@/lib/pricing";
 import { siteUrl } from "@/lib/site";
 import { getStripe } from "@/lib/stripe";
@@ -558,6 +558,37 @@ export async function calendarFeed() {
       summary: String(row.reason || "Blocked"),
     })),
   ]);
+}
+
+export async function sendDueCheckInReminders() {
+  const db = await getDatabase();
+  const tomorrow = addIsoDays(todayInCabinTz(), 1);
+  const due = await db.query(
+    `SELECT * FROM booking_requests WHERE status = 'paid' AND check_in = $1 AND reminder_sent = 0`,
+    [tomorrow],
+  );
+  let sent = 0;
+  for (const row of due) {
+    const booking = mapBooking(row);
+    if (!booking.email) continue;
+    const claimed = await db.query(
+      `UPDATE booking_requests SET reminder_sent = 1 WHERE id = $1 AND reminder_sent = 0 RETURNING id`,
+      [booking.id],
+    );
+    if (!claimed[0]) continue;
+    try {
+      const delivered = await sendCheckInReminder(booking);
+      if (!delivered) {
+        await db.query(`UPDATE booking_requests SET reminder_sent = 0 WHERE id = $1`, [booking.id]);
+        continue;
+      }
+      sent += 1;
+    } catch (error) {
+      console.error("Check-in reminder failed", error);
+      await db.query(`UPDATE booking_requests SET reminder_sent = 0 WHERE id = $1`, [booking.id]);
+    }
+  }
+  return { tomorrow, considered: due.length, sent };
 }
 
 export async function getOverview() {

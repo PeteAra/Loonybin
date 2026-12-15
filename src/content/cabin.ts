@@ -4,6 +4,8 @@ export const cabin = {
   near: "McGregor, Minnesota",
   maxGuests: 8,
   airbnbUrl: "https://www.airbnb.com/rooms/1340905345123091816",
+  address: "48513 194th Place, McGregor, Minnesota 55760",
+  keypadCode: "0115",
   stay: {
     minNights: 2,
     checkIn: "3:00 p.m.",

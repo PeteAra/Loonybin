@@ -4,7 +4,7 @@ import { formatMoney } from "@/lib/pricing";
 import { siteUrl } from "@/lib/site";
 import { Resend } from "resend";
 
-type Mail = { to: string; subject: string; html: string };
+type Mail = { to: string; subject: string; html: string; from?: string };
 
 function shell(title: string, body: string) {
   return `<div style="background:#f3eee4;color:#24170f;padding:32px;font-family:Georgia,serif;">
@@ -45,7 +45,7 @@ export async function sendMail(message: Mail) {
   }
   const resend = new Resend(key);
   const result = await resend.emails.send({
-    from: process.env.EMAIL_FROM || "The Loony'Bin <onboarding@resend.dev>",
+    from: message.from || process.env.EMAIL_FROM || "The Loony'Bin <onboarding@resend.dev>",
     to: message.to,
     subject: message.subject,
     html: message.html,
@@ -161,7 +161,7 @@ export async function sendPaidEmails(booking: {
       ${details}
       ${priceNote(booking.amountCents)}
       ${times}
-      <p>Lake Minnewawa, near McGregor. We'll be in touch before you arrive.</p>
+      <p>Lake Minnewawa, near McGregor. The day before check-in, you'll get a separate reminder email with the door code, the property address, and details about your stay.</p>
       ${button(siteUrl(), "Back to the site")}
       <p>If you have any questions or need to change the booking, email loonybin@gmail.com.</p>`,
     ),
@@ -188,4 +188,26 @@ export async function sendPaidEmails(booking: {
     console.error("Host paid email failed", error);
   }
   return sent;
+}
+
+export async function sendCheckInReminder(booking: { email: string; name: string; checkIn: string; checkOut: string }) {
+  const name = booking.name.trim();
+  const greeting = name
+    ? `<p>${escapeHtml(name)}, your stay is tomorrow.</p>`
+    : `<p>Your stay is tomorrow.</p>`;
+  const code = process.env.KEYPAD_CODE?.trim() || cabin.keypadCode;
+  return sendMail({
+    to: booking.email,
+    from: "The Loony'Bin <hello@theloonycabin.com>",
+    subject: "Your check-in is tomorrow",
+    html: shell(
+      "See you tomorrow",
+      `${greeting}
+      <p>Check-in: ${escapeHtml(formatLong(booking.checkIn))} at ${escapeHtml(cabin.stay.checkIn)}</p>
+      <p>Checkout: ${escapeHtml(formatLong(booking.checkOut))} at ${escapeHtml(cabin.stay.checkOut)}</p>
+      <p>${escapeHtml(cabin.address)}</p>
+      <p>Keypad code: ${escapeHtml(code)}</p>
+      <p>If you have any questions, email loonybin@gmail.com.</p>`,
+    ),
+  });
 }

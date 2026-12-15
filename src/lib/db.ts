@@ -38,6 +38,7 @@ const schema = [
   `ALTER TABLE booking_requests ADD COLUMN IF NOT EXISTS region TEXT NOT NULL DEFAULT ''`,
   `ALTER TABLE booking_requests ADD COLUMN IF NOT EXISTS postal_code TEXT NOT NULL DEFAULT ''`,
   `ALTER TABLE booking_requests ADD COLUMN IF NOT EXISTS license_plate TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE booking_requests ADD COLUMN IF NOT EXISTS reminder_sent INTEGER NOT NULL DEFAULT 0`,
   `CREATE TABLE IF NOT EXISTS date_blocks (
     id TEXT PRIMARY KEY,
     start_date TEXT NOT NULL,
