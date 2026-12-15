@@ -151,8 +151,7 @@ export async function sendPaidEmails(booking: {
     ? `<p>Sample times for now: check-in ${escapeHtml(cabin.stay.checkIn)}, check-out ${escapeHtml(cabin.stay.checkOut)}. The host will confirm the real times.</p>`
     : `<p>Check-in is ${escapeHtml(cabin.stay.checkIn)} Check-out is ${escapeHtml(cabin.stay.checkOut)}</p>`;
   const details = `<p>Check-in: ${escapeHtml(formatLong(booking.checkIn))}</p>
-      <p>Checkout: ${escapeHtml(formatLong(booking.checkOut))}</p>
-      <p>Party size: ${booking.guests}</p>`;
+      <p>Checkout: ${escapeHtml(formatLong(booking.checkOut))}</p>`;
   const sent = await sendMail({
     to: booking.email,
     subject: "You're booked at The Loony'Bin",
