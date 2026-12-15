@@ -258,11 +258,6 @@ export async function bookingFromCheckoutSession(sessionId: string) {
       } catch {
         // Already paid, or the webhook won the race.
       }
-      try {
-        await sendPaidConfirmation(bookingId);
-      } catch (error) {
-        console.error("Paid email failed", error);
-      }
     }
     const booking = await getBooking(bookingId);
     if (!booking) return { paid: false, checkIn: "", checkOut: "" };
@@ -483,7 +478,7 @@ export async function markPaid(id: string) {
   return mapBooking(rows[0]);
 }
 
-async function sendPaidConfirmation(id: string) {
+export async function sendPaidConfirmation(id: string) {
   const db = await getDatabase();
   const rows = await db.query(
     `UPDATE booking_requests
@@ -492,13 +487,21 @@ async function sendPaidConfirmation(id: string) {
      RETURNING *`,
     [id],
   );
-  if (!rows[0]) return;
+  if (!rows[0]) {
+    const existing = await getBooking(id);
+    return existing?.status === "paid";
+  }
   try {
     const sent = await sendPaidEmails(mapBooking(rows[0]));
-    if (!sent) await db.query(`UPDATE booking_requests SET receipt_sent = 0 WHERE id = $1`, [id]);
+    if (!sent) {
+      await db.query(`UPDATE booking_requests SET receipt_sent = 0 WHERE id = $1`, [id]);
+      return false;
+    }
+    return true;
   } catch (error) {
     console.error("Paid email failed", error);
     await db.query(`UPDATE booking_requests SET receipt_sent = 0 WHERE id = $1`, [id]);
+    return false;
   }
 }
 

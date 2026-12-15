@@ -1,4 +1,4 @@
-import { clearStripeSession, markPaid } from "@/lib/bookings";
+import { clearStripeSession, HttpError, markPaid, sendPaidConfirmation } from "@/lib/bookings";
 import { fail, json } from "@/lib/http";
 import { getStripe } from "@/lib/stripe";
 import type Stripe from "stripe";
@@ -16,7 +16,11 @@ export async function POST(request: Request) {
     if (event.type === "checkout.session.completed") {
       const session = event.data.object as Stripe.Checkout.Session;
       const bookingId = session.metadata?.bookingId;
-      if (bookingId && session.payment_status === "paid") await markPaid(bookingId);
+      if (bookingId && session.payment_status === "paid") {
+        await markPaid(bookingId);
+        const emailed = await sendPaidConfirmation(bookingId);
+        if (!emailed) throw new HttpError("Confirmation email failed.", 500);
+      }
     }
     if (event.type === "checkout.session.expired") {
       const session = event.data.object as Stripe.Checkout.Session;
