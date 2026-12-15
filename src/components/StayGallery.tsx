@@ -5,8 +5,8 @@ import Image from "next/image";
 import { photos } from "@/content/photos";
 
 const slides = [
-  [photos.cabinAndHotTub],
   [photos.hotTubWine],
+  [photos.cabinAndHotTub],
   [photos.dining],
   [photos.steamyHotTub],
   [photos.wineView],
@@ -116,12 +116,12 @@ export function StayGallery() {
         </div>
       </div>
       {index > 0 ? (
-        <button type="button" aria-label="Previous photo" className="absolute top-1/2 left-3 z-10 grid size-16 -translate-y-1/2 place-items-center rounded-full bg-cream/75 text-bark opacity-0 transition duration-300 pointer-events-none group-hover:pointer-events-auto group-hover:opacity-100 hover:bg-green hover:text-cream" onClick={() => go(index - 1)}>
+        <button type="button" aria-label="Previous photo" className="absolute top-1/2 left-3 z-10 grid size-16 -translate-y-1/2 place-items-center rounded-full bg-cream/75 text-bark opacity-100 transition duration-300 pointer-events-auto hover:bg-green hover:text-cream sm:pointer-events-none sm:opacity-0 sm:group-hover:pointer-events-auto sm:group-hover:opacity-100" onClick={() => go(index - 1)}>
           <Arrow direction="left" />
         </button>
       ) : null}
       {index < last ? (
-        <button type="button" aria-label="Next photo" className="absolute top-1/2 right-3 z-10 grid size-16 -translate-y-1/2 place-items-center rounded-full bg-cream/75 text-bark opacity-0 transition duration-300 pointer-events-none group-hover:pointer-events-auto group-hover:opacity-100 hover:bg-green hover:text-cream" onClick={() => go(index + 1)}>
+        <button type="button" aria-label="Next photo" className="absolute top-1/2 right-3 z-10 grid size-16 -translate-y-1/2 place-items-center rounded-full bg-cream/75 text-bark opacity-100 transition duration-300 pointer-events-auto hover:bg-green hover:text-cream sm:pointer-events-none sm:opacity-0 sm:group-hover:pointer-events-auto sm:group-hover:opacity-100" onClick={() => go(index + 1)}>
           <Arrow direction="right" />
         </button>
       ) : null}
