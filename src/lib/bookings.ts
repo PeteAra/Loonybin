@@ -416,7 +416,7 @@ function checkoutLineItems(booking: Booking, quote: ReturnType<typeof quoteStay>
   const rows: { name: string; description?: string; amount: number }[] = [
     {
       name: `The Loony'Bin · ${booking.checkIn} to ${booking.checkOut}`,
-      description: `${quote.nights} nights, party of ${booking.guests}`,
+      description: `${quote.nights} nights`,
       amount: quote.nightlyCents * quote.nights,
     },
     { name: "Cleaning", amount: quote.cleaningCents },
@@ -428,7 +428,7 @@ function checkoutLineItems(booking: Booking, quote: ReturnType<typeof quoteStay>
   }
   const sum = rows.reduce((total, row) => total + row.amount, 0);
   const charged = booking.amountCents ?? sum;
-  const source = sum === charged ? rows : [{ name: `The Loony'Bin · ${booking.checkIn} to ${booking.checkOut}`, description: `${quote.nights} nights, party of ${booking.guests}`, amount: charged }];
+  const source = sum === charged ? rows : [{ name: `The Loony'Bin · ${booking.checkIn} to ${booking.checkOut}`, description: `${quote.nights} nights`, amount: charged }];
   return source
     .filter((row) => row.amount > 0)
     .map((row) => ({
