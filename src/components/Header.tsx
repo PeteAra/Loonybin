@@ -30,7 +30,7 @@ export function Header() {
         <a href="#top" aria-label="The Loony'Bin" className="relative z-10 inline-flex shrink-0 items-center">
           <LoonMark className="aspect-[397/200] h-10 w-auto md:h-14" />
         </a>
-        <nav className="flex items-center gap-3 text-sm md:absolute md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:gap-6" aria-label="Page">
+        <nav className="hidden min-[393px]:flex items-center gap-3 text-sm md:absolute md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:gap-6" aria-label="Page">
           {links.map((link) => (
             <a key={link.href} href={link.href} className="whitespace-nowrap hover:text-amber">
               {link.label}
