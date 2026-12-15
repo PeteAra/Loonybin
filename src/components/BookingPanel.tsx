@@ -280,7 +280,7 @@ export function BookingPanel({ paidStay = null }: { paidStay?: PaidStay | null }
                   aria-checked={pontoon}
                   aria-labelledby="pontoon-heading"
                   onClick={() => setPontoon((on) => !on)}
-                  className="relative h-8 w-14 shrink-0 rounded-full bg-green-hover transition-colors duration-200 hover:bg-black"
+                  className={`relative h-8 w-14 shrink-0 rounded-full transition-colors duration-200 ${pontoon ? "bg-green-hover" : "bg-neutral-300"}`}
                 >
                   <span className={`absolute top-1 left-1 size-6 rounded-full bg-cream shadow-sm transition-transform ${pontoon ? "translate-x-6" : ""}`} />
                 </button>
