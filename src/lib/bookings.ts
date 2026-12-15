@@ -633,6 +633,106 @@ export async function removeBlock(id: string) {
   await db.query(`DELETE FROM date_blocks WHERE id = $1`, [id]);
 }
 
+export async function editPaidBooking(id: string, input: { checkIn: string; checkOut: string; pontoonDays: number }) {
+  const checkIn = String(input.checkIn ?? "");
+  const checkOut = String(input.checkOut ?? "");
+  const pontoonDays = Number(input.pontoonDays);
+  if (!isIsoDate(checkIn) || !isIsoDate(checkOut)) throw new HttpError("Choose check-in and check-out dates.");
+  if (!Number.isInteger(pontoonDays) || pontoonDays < 0) throw new HttpError("Choose how many days you want the pontoon.");
+  const quote = quotedStay(checkIn, checkOut, pontoonDays);
+  const db = await getDatabase();
+
+  const current = await loadPaidForEdit(db, id, checkIn, checkOut);
+  const paidCents = current.amountCents;
+  const refundCents = paidCents != null && quote.totalCents < paidCents ? paidCents - quote.totalCents : 0;
+  if (refundCents > 0) {
+    await refundStripeDifference(current, refundCents, `${checkIn}-${checkOut}-${quote.pontoonDays}`);
+  }
+
+  let saved: Booking;
+  try {
+    saved = await db.transaction(async (query) => {
+      await assertPaidEdit(query, id, checkIn, checkOut);
+      const updated = await query(
+        `UPDATE booking_requests
+         SET check_in = $2, check_out = $3, amount_cents = $4, pontoon_cents = $5, pontoon_days = $6
+         WHERE id = $1 AND status = 'paid'
+         RETURNING *`,
+        [id, checkIn, checkOut, quote.totalCents, quote.pontoonCents, quote.pontoonDays],
+      );
+      if (!updated[0]) throw new HttpError("Only a booked stay can be edited.", 409);
+      return mapBooking(updated[0]);
+    });
+  } catch (error) {
+    if (refundCents > 0) {
+      console.error("Booking edit refunded but the save failed", error);
+      throw new HttpError("Stripe refunded the difference, but the stay was not saved. Save the same dates again.", 502);
+    }
+    throw error;
+  }
+
+  const uncollectedCents = paidCents != null && quote.totalCents > paidCents ? quote.totalCents - paidCents : 0;
+  const note =
+    refundCents > 0
+      ? refundCents === paidCents
+        ? `Saved. Refunded the full payment, ${formatRefund(refundCents)}, through Stripe.`
+        : `Saved. Refunded ${formatRefund(refundCents)} through Stripe.`
+      : uncollectedCents > 0
+        ? `Saved. The new total is ${formatRefund(uncollectedCents)} more, and the guest was not charged.`
+        : "Saved.";
+  return { booking: saved, refundedCents: refundCents, note };
+}
+
+async function loadPaidForEdit(db: Database, id: string, checkIn: string, checkOut: string) {
+  return db.transaction(async (query) => assertPaidEdit(query, id, checkIn, checkOut));
+}
+
+async function assertPaidEdit(query: Query, id: string, checkIn: string, checkOut: string) {
+  await query(`SELECT pg_advisory_xact_lock(482910)`);
+  await expireHolds(query);
+  const rows = await query(`SELECT * FROM booking_requests WHERE id = $1`, [id]);
+  if (!rows[0]) throw new HttpError("That booking was not found.", 404);
+  const booking = mapBooking(rows[0]);
+  if (booking.status !== "paid") throw new HttpError("Only a booked stay can be edited.", 409);
+  if ((await localConflict(query, checkIn, checkOut, id)) || (await outsideConflict(checkIn, checkOut))) {
+    throw new HttpError("Those nights are already taken.", 409);
+  }
+  return booking;
+}
+
+function quotedStay(checkIn: string, checkOut: string, pontoonDays: number) {
+  try {
+    return quoteStay(checkIn, checkOut, pontoonDays);
+  } catch (error) {
+    throw new HttpError(error instanceof Error ? error.message : "Those dates don't work.");
+  }
+}
+
+function formatRefund(cents: number) {
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
+}
+
+async function refundStripeDifference(booking: Booking, amount: number, changeKey: string) {
+  const stripe = getStripe();
+  if (!stripe) throw new HttpError("Card refunds aren't available.", 503);
+  if (!booking.stripeSessionId) throw new HttpError("This stay has no Stripe payment to refund.", 409);
+  const session = await stripe.checkout.sessions.retrieve(booking.stripeSessionId);
+  const intent = session.payment_intent;
+  const paymentIntent = typeof intent === "string" ? intent : intent?.id ?? "";
+  if (!paymentIntent || session.payment_status !== "paid") {
+    throw new HttpError("This stay has no Stripe payment to refund.", 409);
+  }
+  try {
+    await stripe.refunds.create(
+      { payment_intent: paymentIntent, amount },
+      { idempotencyKey: `booking-edit-${booking.id}-${changeKey}-${amount}` },
+    );
+  } catch (error) {
+    console.error("Stripe refund failed", error);
+    throw new HttpError(error instanceof Error ? error.message : "Stripe couldn't refund the difference.", 502);
+  }
+}
+
 export function clearStripeSession(bookingId: string, sessionId: string) {
   return getDatabase().then((db) =>
     db.query(

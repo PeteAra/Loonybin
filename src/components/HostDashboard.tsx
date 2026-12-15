@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BrandLink } from "@/components/LoonMark";
+import { cabin } from "@/content/cabin";
 import type { Booking, DateBlock } from "@/lib/booking-types";
-import { addIsoDays, formatLong, formatTimestamp } from "@/lib/dates";
-import { formatMoney } from "@/lib/pricing";
+import { addIsoDays, formatLong, formatTimestamp, nightsBetween } from "@/lib/dates";
+import { formatMoney, pontoonDayLimit, quoteStay } from "@/lib/pricing";
 
 type Overview = {
   requests: Booking[];
@@ -15,7 +16,9 @@ type Overview = {
 export function HostDashboard({ initial }: { initial: Overview }) {
   const [data, setData] = useState(initial);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [pendingId, setPendingId] = useState("");
+  const [editing, setEditing] = useState<Booking | null>(null);
 
   async function refresh() {
     const response = await fetch("/api/host/overview");
@@ -83,6 +86,7 @@ export function HostDashboard({ initial }: { initial: Overview }) {
         <p className="mt-3 max-w-2xl text-sm text-bark/70">Amounts use the sample nightly rate, cleaning fee, and tax until you replace them in the content file.</p>
       ) : null}
       {error ? <p className="mt-4 text-sm text-amber-deep">{error}</p> : null}
+      {notice ? <p className="mt-4 text-sm text-bark/70">{notice}</p> : null}
 
       <div className="mt-8 space-y-4">
         {data.requests.length === 0 ? <p className="text-bark/70">No requests yet.</p> : null}
@@ -128,6 +132,11 @@ export function HostDashboard({ initial }: { initial: Overview }) {
                   Decline
                 </button>
               ) : null}
+              {request.status === "paid" ? (
+                <button type="button" className="rounded-full border border-bark/20 px-4 py-2 text-sm" onClick={() => { setError(""); setNotice(""); setEditing(request); }}>
+                  Edit
+                </button>
+              ) : null}
             </div>
           </article>
         ))}
@@ -156,7 +165,132 @@ export function HostDashboard({ initial }: { initial: Overview }) {
       <p className="mt-8 text-sm text-bark/60">
         Confirmed stays and blocks are at <a className="underline" href="/calendar.ics">/calendar.ics</a> for Airbnb to import.
       </p>
+      {editing ? (
+        <EditBooking
+          booking={editing}
+          onClose={() => setEditing(null)}
+          onSaved={async (message) => {
+            setEditing(null);
+            setNotice(message);
+            try {
+              await refresh();
+            } catch (caught) {
+              setError(caught instanceof Error ? caught.message : "Couldn't refresh.");
+            }
+          }}
+        />
+      ) : null}
     </main>
+  );
+}
+
+function EditBooking({ booking, onClose, onSaved }: { booking: Booking; onClose: () => void; onSaved: (note: string) => Promise<void> }) {
+  const [checkIn, setCheckIn] = useState(booking.checkIn);
+  const [checkOut, setCheckOut] = useState(booking.checkOut);
+  const [pontoon, setPontoon] = useState(booking.pontoonDays > 0);
+  const [pontoonDays, setPontoonDays] = useState(booking.pontoonDays > 0 ? booking.pontoonDays : 1);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previous;
+    };
+  }, [onClose]);
+
+  const nights = nightsBetween(checkIn, checkOut);
+  const dayLimit = nights > 0 ? pontoonDayLimit(nights) : 0;
+  const days = pontoon ? Math.min(pontoonDays, dayLimit || pontoonDays) : 0;
+  let quoteError = "";
+  let quote: ReturnType<typeof quoteStay> | null = null;
+  try {
+    quote = quoteStay(checkIn, checkOut, pontoon ? days : 0);
+  } catch (caught) {
+    quoteError = caught instanceof Error ? caught.message : "Those dates don't work.";
+  }
+  const paidCents = booking.amountCents;
+  const refundCents = quote && paidCents != null && quote.totalCents < paidCents ? paidCents - quote.totalCents : 0;
+  const extraCents = quote && paidCents != null && quote.totalCents > paidCents ? quote.totalCents - paidCents : 0;
+
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!quote || saving) return;
+    setSaving(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/host/requests/${booking.id}/edit`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          checkIn,
+          checkOut,
+          pontoonDays: cabin.pontoon.enabled ? (pontoon ? days : 0) : booking.pontoonDays,
+        }),
+      });
+      const body = (await response.json()) as { error?: string; note?: string };
+      if (!response.ok) throw new Error(body.error || "That didn't work.");
+      await onSaved(body.note || "Saved.");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "That didn't work.");
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-[80] flex items-end justify-center p-3 sm:items-center sm:p-6">
+      <button type="button" aria-label="Close" className="absolute inset-0 bg-bark/45" onClick={onClose} />
+      <form onSubmit={onSubmit} role="dialog" aria-modal="true" aria-labelledby="edit-booking-title" className="relative z-10 max-h-[92vh] w-full max-w-lg overflow-auto border border-bark/10 bg-paper p-5 text-bark">
+        <div className="flex items-start justify-between gap-4">
+          <h2 id="edit-booking-title" className="font-serif text-3xl">Edit {booking.name}</h2>
+          <button type="button" aria-label="Close" className="grid size-10 place-items-center text-2xl leading-none" onClick={onClose}>×</button>
+        </div>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          <label className="text-sm">Check-in
+            <input type="date" required value={checkIn} onChange={(event) => setCheckIn(event.target.value)} className="mt-1 w-full border border-bark/15 bg-cream px-3 py-2" />
+          </label>
+          <label className="text-sm">Check-out
+            <input type="date" required value={checkOut} onChange={(event) => setCheckOut(event.target.value)} className="mt-1 w-full border border-bark/15 bg-cream px-3 py-2" />
+          </label>
+        </div>
+        {cabin.pontoon.enabled ? (
+          <div className="mt-4">
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={pontoon} onChange={(event) => setPontoon(event.target.checked)} />
+              Pontoon rental
+            </label>
+            {pontoon && dayLimit > 0 ? (
+              <label className="mt-3 block text-sm">Days
+                <select value={Math.min(pontoonDays, dayLimit)} onChange={(event) => setPontoonDays(Number(event.target.value))} className="mt-1 w-full border border-bark/15 bg-cream px-3 py-2">
+                  {Array.from({ length: dayLimit }, (_, index) => index + 1).map((day) => (
+                    <option key={day} value={day}>{day} {day === 1 ? "day" : "days"}</option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+          </div>
+        ) : null}
+        {quote ? (
+          <p className="mt-4 text-sm">
+            New total {formatMoney(quote.totalCents)}
+            {paidCents != null ? ` · paid ${formatMoney(paidCents)}` : ""}
+            {refundCents > 0 ? ` · refund ${formatMoney(refundCents)}` : ""}
+            {extraCents > 0 ? " · the guest is not charged the difference" : ""}
+          </p>
+        ) : null}
+        {quoteError ? <p className="mt-4 text-sm text-amber-deep">{quoteError}</p> : null}
+        {error ? <p className="mt-4 text-sm text-amber-deep">{error}</p> : null}
+        <button type="submit" disabled={!quote || saving} className="mt-5 w-full rounded-full bg-green-hover px-5 py-3 text-sm text-cream disabled:opacity-40">
+          {saving ? "Saving…" : refundCents > 0 ? "Save and refund the difference" : "Save"}
+        </button>
+      </form>
+    </div>
   );
 }
 
