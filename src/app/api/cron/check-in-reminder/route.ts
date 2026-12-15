@@ -9,7 +9,9 @@ export async function GET(request: Request) {
   const auth = request.headers.get("authorization");
   if (!secret || auth !== `Bearer ${secret}`) return json({ error: "Unauthorized." }, 401);
   try {
-    return json(await sendDueCheckInReminders());
+    const result = await sendDueCheckInReminders();
+    if (result.failed > 0) return json(result, 500);
+    return json(result);
   } catch (error) {
     return fail(error);
   }

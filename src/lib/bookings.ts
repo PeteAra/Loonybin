@@ -567,31 +567,33 @@ export async function sendDueCheckInReminders() {
   const db = await getDatabase();
   const tomorrow = addIsoDays(todayInCabinTz(), 1);
   const due = await db.query(
-    `SELECT * FROM booking_requests WHERE status = 'paid' AND check_in = $1 AND reminder_sent = 0`,
+    `SELECT * FROM booking_requests WHERE status = 'paid' AND check_in <= $1 AND reminder_sent = 0`,
     [tomorrow],
   );
   let sent = 0;
+  let failed = 0;
   for (const row of due) {
     const booking = mapBooking(row);
-    if (!booking.email) continue;
-    const claimed = await db.query(
-      `UPDATE booking_requests SET reminder_sent = 1 WHERE id = $1 AND reminder_sent = 0 RETURNING id`,
-      [booking.id],
-    );
-    if (!claimed[0]) continue;
+    if (!booking.email) {
+      console.error(`Check-in reminder skipped for ${booking.id}: no guest email`);
+      failed += 1;
+      continue;
+    }
     try {
       const delivered = await sendCheckInReminder(booking);
       if (!delivered) {
-        await db.query(`UPDATE booking_requests SET reminder_sent = 0 WHERE id = $1`, [booking.id]);
+        console.error(`Check-in reminder failed for ${booking.id}`);
+        failed += 1;
         continue;
       }
+      await db.query(`UPDATE booking_requests SET reminder_sent = 1 WHERE id = $1 AND reminder_sent = 0`, [booking.id]);
       sent += 1;
     } catch (error) {
-      console.error("Check-in reminder failed", error);
-      await db.query(`UPDATE booking_requests SET reminder_sent = 0 WHERE id = $1`, [booking.id]);
+      console.error(`Check-in reminder failed for ${booking.id}`, error);
+      failed += 1;
     }
   }
-  return { tomorrow, considered: due.length, sent };
+  return { tomorrow, considered: due.length, sent, failed };
 }
 
 export async function getOverview() {
