@@ -38,8 +38,8 @@ export function BookingPanel({ paidStay = null }: { paidStay?: PaidStay | null }
   useEffect(() => {
     const draft = readDraft();
     if (!draft) return;
-    if (draft.checkIn && draft.checkOut) {
-      setRange({ from: dateFromIso(draft.checkIn), to: dateFromIso(draft.checkOut) });
+    if (draft.checkIn) {
+      setRange({ from: dateFromIso(draft.checkIn), to: draft.checkOut ? dateFromIso(draft.checkOut) : undefined });
     }
     // if (draft.guests > 0) setGuests(draft.guests);
     if (draft.pontoon && cabin.pontoon.enabled) setPontoon(true);
@@ -170,6 +170,11 @@ export function BookingPanel({ paidStay = null }: { paidStay?: PaidStay | null }
       pontoonDays: pontoonDays ?? 0,
     };
   }
+
+  useEffect(() => {
+    if (confirmation || !checkIn) return;
+    saveDraft(draftFromCard());
+  }, [checkIn, checkOut, pontoon, pontoonDays, confirmation]);
 
   function reserve() {
     if (!canReserve) return;
