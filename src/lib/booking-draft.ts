@@ -1,4 +1,5 @@
 import { cabin } from "@/content/cabin";
+import { isIsoDate } from "@/lib/dates";
 
 const KEY = "loony-booking-draft";
 
@@ -54,4 +55,33 @@ export function readDraft(): BookingDraft | null {
 
 export function clearDraft() {
   sessionStorage.removeItem(KEY);
+}
+
+export function bookingSearch(input: { checkIn: string; checkOut: string; pontoon: boolean; pontoonDays: number }) {
+  const query = new URLSearchParams();
+  if (isIsoDate(input.checkIn)) query.set("checkIn", input.checkIn);
+  if (isIsoDate(input.checkOut) && input.checkOut > input.checkIn) query.set("checkOut", input.checkOut);
+  if (input.pontoon) query.set("pontoon", "1");
+  if (Number.isInteger(input.pontoonDays) && input.pontoonDays >= 1 && input.pontoonDays <= 7) {
+    query.set("pontoonDays", String(input.pontoonDays));
+  }
+  return query;
+}
+
+export function bookletHref(input: { checkIn: string; checkOut: string; pontoon: boolean; pontoonDays: number }) {
+  const query = bookingSearch(input).toString();
+  return query ? `/pontoon?${query}` : "/pontoon";
+}
+
+export function datesFromSearch(params: URLSearchParams) {
+  const checkIn = params.get("checkIn") ?? "";
+  if (!isIsoDate(checkIn)) return null;
+  const checkOut = params.get("checkOut") ?? "";
+  const days = Number(params.get("pontoonDays"));
+  return {
+    checkIn,
+    checkOut: isIsoDate(checkOut) && checkOut > checkIn ? checkOut : "",
+    pontoon: params.get("pontoon") === "1",
+    pontoonDays: Number.isInteger(days) && days >= 1 && days <= 7 ? days : 0,
+  };
 }

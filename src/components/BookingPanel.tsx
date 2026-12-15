@@ -6,7 +6,7 @@ import "react-day-picker/style.css";
 import { CheckoutModal } from "@/components/CheckoutForm";
 import { PriceStamp } from "@/components/PriceStamp";
 import { cabin } from "@/content/cabin";
-import { readDraft, saveDraft, clearDraft, type BookingDraft } from "@/lib/booking-draft";
+import { bookletHref, datesFromSearch, readDraft, saveDraft, clearDraft, type BookingDraft } from "@/lib/booking-draft";
 import { dateFromIso, eachNight, formatIsoFromDate, formatLong, todayInCabinTz } from "@/lib/dates";
 import { formatMoney, listedNightly, pontoonDayLimit, pontoonForDays, quoteStay, type Quote } from "@/lib/pricing";
 
@@ -36,14 +36,17 @@ export function BookingPanel({ paidStay = null }: { paidStay?: PaidStay | null }
   }, []);
 
   useEffect(() => {
+    const fromUrl = datesFromSearch(new URLSearchParams(window.location.search));
     const draft = readDraft();
-    if (!draft) return;
-    if (draft.checkIn) {
-      setRange({ from: dateFromIso(draft.checkIn), to: draft.checkOut ? dateFromIso(draft.checkOut) : undefined });
-    }
+    const saved = fromUrl ?? (draft?.checkIn
+      ? { checkIn: draft.checkIn, checkOut: draft.checkOut, pontoon: draft.pontoon, pontoonDays: draft.pontoonDays }
+      : null);
+    if (!saved?.checkIn) return;
+    setRange({ from: dateFromIso(saved.checkIn), to: saved.checkOut ? dateFromIso(saved.checkOut) : undefined });
     // if (draft.guests > 0) setGuests(draft.guests);
-    if (draft.pontoon && cabin.pontoon.enabled) setPontoon(true);
-    if (draft.pontoonDays > 0) setPontoonDays(draft.pontoonDays);
+    if (saved.pontoon && cabin.pontoon.enabled) setPontoon(true);
+    if (saved.pontoonDays > 0) setPontoonDays(saved.pontoonDays);
+    if (fromUrl) window.history.replaceState(window.history.state, "", "/#booking");
   }, []);
 
   useEffect(() => {
@@ -324,7 +327,7 @@ export function BookingPanel({ paidStay = null }: { paidStay?: PaidStay | null }
                     {maxBoatDays < (cabinQuote?.nights ?? 0) ? <p className="mt-2 text-xs text-bark/60">Priced up to 7 days.</p> : null}
                     <p className="mt-3 text-xs text-bark/70">
                       Please review the{" "}
-                      <a href="/pontoon" target="_blank" rel="noopener noreferrer" className="text-[#2457c5] underline">
+                      <a href={bookletHref({ checkIn, checkOut, pontoon, pontoonDays: pontoonDays ?? 0 })} target="_blank" rel="noopener noreferrer" className="text-[#2457c5] underline">
                         boat booklet
                       </a>
                       .
