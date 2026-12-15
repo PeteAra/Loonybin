@@ -3,6 +3,13 @@ import { PontoonGuide } from "@/components/PontoonGuide";
 
 const pontoonDescription = "Pontoon rules, prices, and what to do with the boat at the dock on Lake Minnewawa.";
 
+const pontoonOgImage = {
+  url: "https://www.theloonycabin.com/photos/og-pontoon.jpg",
+  width: 1200,
+  height: 630,
+  alt: "The Loony'Bin on a snowy evening at Lake Minnewawa, with string lights and chairs by the water.",
+};
+
 export const metadata: Metadata = {
   title: "Pontoon rental · The Loony'Bin",
   description: pontoonDescription,
@@ -11,13 +18,13 @@ export const metadata: Metadata = {
     title: "Pontoon rental · The Loony'Bin",
     description: pontoonDescription,
     url: "/pontoon",
-    images: ["/photos/winter.jpg"],
+    images: [pontoonOgImage],
   },
   twitter: {
     card: "summary_large_image",
     title: "Pontoon rental · The Loony'Bin",
     description: pontoonDescription,
-    images: ["/photos/winter.jpg"],
+    images: [pontoonOgImage.url],
   },
 };
 

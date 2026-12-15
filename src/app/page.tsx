@@ -11,8 +11,29 @@ import { Morning } from "@/components/Morning";
 import { Stay } from "@/components/Stay";
 import { Water } from "@/components/Water";
 
+const homeOgImage = {
+  url: "https://www.theloonycabin.com/photos/og-home.jpg",
+  width: 1200,
+  height: 630,
+  alt: "The Loony'Bin on a snowy evening at Lake Minnewawa, with string lights and chairs by the water.",
+};
+
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
+  openGraph: {
+    title: "The Loony'Bin · Lake Minnewawa",
+    description: "A cozy stay on a quiet peninsula.",
+    url: "/",
+    siteName: "The Loony'Bin",
+    type: "website",
+    images: [homeOgImage],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "The Loony'Bin · Lake Minnewawa",
+    description: "A cozy stay on a quiet peninsula.",
+    images: [homeOgImage.url],
+  },
 };
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ session_id?: string }> }) {

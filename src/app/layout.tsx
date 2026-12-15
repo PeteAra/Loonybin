@@ -21,6 +21,13 @@ const outfit = Outfit({
 const description =
   "A shorefront cabin at the end of a peninsula on Lake Minnewawa, near McGregor, Minnesota. New hot tub this season.";
 
+const homeOgImage = {
+  url: `${site}/photos/og-home.jpg`,
+  width: 1200,
+  height: 630,
+  alt: "The Loony'Bin on a snowy evening at Lake Minnewawa, with string lights and chairs by the water.",
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL(site),
   title: "The Loony'Bin · Lake Minnewawa",
@@ -32,13 +39,13 @@ export const metadata: Metadata = {
     url: "/",
     siteName: "The Loony'Bin",
     type: "website",
-    images: ["/photos/winter.jpg"],
+    images: [homeOgImage],
   },
   twitter: {
     card: "summary_large_image",
     title: "The Loony'Bin · Lake Minnewawa",
     description: "A cozy stay on a quiet peninsula.",
-    images: ["/photos/winter.jpg"],
+    images: [homeOgImage.url],
   },
 };
 
