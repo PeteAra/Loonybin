@@ -1,9 +1,24 @@
 import type { Metadata } from "next";
 import { PontoonGuide } from "@/components/PontoonGuide";
 
+const pontoonDescription = "Pontoon rules, prices, and what to do with the boat at the dock on Lake Minnewawa.";
+
 export const metadata: Metadata = {
   title: "Pontoon rental · The Loony'Bin",
-  description: "Pontoon rules, prices, and what to do with the boat at the dock on Lake Minnewawa.",
+  description: pontoonDescription,
+  alternates: { canonical: "/pontoon" },
+  openGraph: {
+    title: "Pontoon rental · The Loony'Bin",
+    description: pontoonDescription,
+    url: "/pontoon",
+    images: ["/photos/winter.jpg"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Pontoon rental · The Loony'Bin",
+    description: pontoonDescription,
+    images: ["/photos/winter.jpg"],
+  },
 };
 
 export default function PontoonPage() {

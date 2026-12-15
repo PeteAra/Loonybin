@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { BookingPanel } from "@/components/BookingPanel";
 import { bookingFromCheckoutSession } from "@/lib/bookings";
 import { ScrollSpy } from "@/components/ScrollSpy";
@@ -9,6 +10,10 @@ import { HotTubStory } from "@/components/HotTubStory";
 import { Morning } from "@/components/Morning";
 import { Stay } from "@/components/Stay";
 import { Water } from "@/components/Water";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ session_id?: string }> }) {
   const params = await searchParams;
