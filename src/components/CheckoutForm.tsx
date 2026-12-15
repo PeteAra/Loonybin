@@ -6,7 +6,34 @@ import { readDraft, saveDraft, clearDraft, type BookingDraft } from "@/lib/booki
 import { formatLong } from "@/lib/dates";
 import { formatMoney, quoteStay, type Quote } from "@/lib/pricing";
 
-export function CheckoutForm() {
+export function CheckoutModal({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previous;
+    };
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-[80] flex items-end justify-center p-3 sm:items-center sm:p-6">
+      <button type="button" aria-label="Close" className="absolute inset-0 bg-bark/45" onClick={onClose} />
+      <div role="dialog" aria-modal="true" aria-labelledby="checkout-title" className="relative z-10 max-h-[92vh] w-full max-w-5xl overflow-auto border border-bark/10 bg-paper p-5 text-bark shadow-lg md:p-8">
+        <button type="button" aria-label="Close" className="absolute top-3 right-3 grid size-10 place-items-center text-2xl leading-none" onClick={onClose}>
+          ×
+        </button>
+        <CheckoutForm modal />
+      </div>
+    </div>
+  );
+}
+
+export function CheckoutForm({ modal = false }: { modal?: boolean }) {
   const [draft, setDraft] = useState<BookingDraft | null | undefined>(undefined);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -47,13 +74,13 @@ export function CheckoutForm() {
 
   if (!draft || !ready || !quote) {
     return (
-      <main className="bg-paper px-5 py-16 text-bark">
+      <div className={modal ? "" : "bg-paper px-5 py-16 text-bark"}>
         <div className="mx-auto max-w-xl">
-          <a href="/" className="font-serif text-2xl">The Loony'Bin</a>
-          <h1 className="mt-10 font-serif text-4xl">Choose your dates first.</h1>
-          <a href="/#booking" className="mt-6 inline-block text-sm underline">Back to the calendar</a>
+          {modal ? null : <a href="/" className="font-serif text-2xl">The Loony'Bin</a>}
+          <h1 id="checkout-title" className={modal ? "pr-10 font-serif text-4xl" : "mt-10 font-serif text-4xl"}>Choose your dates first.</h1>
+          {modal ? null : <a href="/#booking" className="mt-6 inline-block text-sm underline">Back to the calendar</a>}
         </div>
-      </main>
+      </div>
     );
   }
 
@@ -102,10 +129,10 @@ export function CheckoutForm() {
   }
 
   return (
-    <main className="bg-paper px-5 py-12 text-bark md:py-16">
-      <div className="mx-auto max-w-5xl">
-        <a href="/" className="font-serif text-2xl">The Loony'Bin</a>
-        <h1 className="mt-8 font-serif text-4xl leading-tight md:text-5xl">Reserve the stay.</h1>
+    <div className={modal ? "" : "bg-paper px-5 py-12 text-bark md:py-16"}>
+      <div className={modal ? "" : "mx-auto max-w-5xl"}>
+        {modal ? null : <a href="/" className="font-serif text-2xl">The Loony'Bin</a>}
+        <h1 id="checkout-title" className={modal ? "pr-10 font-serif text-4xl leading-tight" : "mt-8 font-serif text-4xl leading-tight md:text-5xl"}>Reserve the stay.</h1>
         <p className="mt-3 max-w-xl text-bark/70">The county asks for these details before the nights can be booked.</p>
         <form onSubmit={onSubmit} className="mt-10 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="border border-bark/10 bg-cream p-5 md:p-7">
@@ -142,7 +169,7 @@ export function CheckoutForm() {
           </aside>
         </form>
       </div>
-    </main>
+    </div>
   );
 }
 

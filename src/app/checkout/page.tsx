@@ -1,11 +1,5 @@
-import type { Metadata } from "next";
-import { CheckoutForm } from "@/components/CheckoutForm";
-
-export const metadata: Metadata = {
-  title: "Checkout · The Loony'Bin",
-  description: "Guest details for a stay at The Loony'Bin on Lake Minnewawa.",
-};
+import { redirect } from "next/navigation";
 
 export default function CheckoutPage() {
-  return <CheckoutForm />;
+  redirect("/?checkout=1");
 }

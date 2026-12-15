@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { DayPicker, type DateRange } from "react-day-picker";
 import "react-day-picker/style.css";
+import { CheckoutModal } from "@/components/CheckoutForm";
 import { PriceStamp } from "@/components/PriceStamp";
 import { cabin } from "@/content/cabin";
 import { readDraft, saveDraft, clearDraft, type BookingDraft } from "@/lib/booking-draft";
@@ -25,6 +26,14 @@ export function BookingPanel({ paidStay = null }: { paidStay?: PaidStay | null }
   const [pontoonDays, setPontoonDays] = useState<number | null>(null);
   const [notice, setNotice] = useState("");
   const [confirmation, setConfirmation] = useState<PaidStay | null>(paidStay);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("checkout") !== "1") return;
+    if (readDraft()?.checkIn) setCheckoutOpen(true);
+    window.history.replaceState(window.history.state, "", "/#booking");
+  }, []);
 
   useEffect(() => {
     const draft = readDraft();
@@ -165,7 +174,7 @@ export function BookingPanel({ paidStay = null }: { paidStay?: PaidStay | null }
   function reserve() {
     if (!canReserve) return;
     saveDraft(draftFromCard());
-    window.location.assign("/checkout");
+    setCheckoutOpen(true);
   }
 
   function previewPart(date: Date) {
@@ -382,6 +391,7 @@ export function BookingPanel({ paidStay = null }: { paidStay?: PaidStay | null }
         </div>
       </div>
       */}
+      {checkoutOpen ? <CheckoutModal onClose={() => setCheckoutOpen(false)} /> : null}
     </section>
   );
 }
