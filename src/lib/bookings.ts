@@ -786,21 +786,43 @@ function formatRefund(cents: number) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
 }
 
+function stripeModesDisagree(sessionId: string) {
+  const key = process.env.STRIPE_SECRET_KEY ?? "";
+  const liveKey = key.startsWith("sk_live_");
+  const testKey = key.startsWith("sk_test_");
+  return (liveKey && sessionId.startsWith("cs_test_")) || (testKey && sessionId.startsWith("cs_live_"));
+}
+
+function stripePaymentMissing(error: unknown) {
+  return typeof error === "object" && error !== null && "code" in error && (error as { code?: string }).code === "resource_missing";
+}
+
 async function refundableStripeCents(booking: Booking) {
   const stripe = getStripe();
   if (!stripe) return { cents: 0, reason: "Card refunds aren't available." };
   if (!booking.stripeSessionId) return { cents: 0, reason: "This stay has no Stripe payment." };
-  const session = await stripe.checkout.sessions.retrieve(booking.stripeSessionId);
-  const intent = session.payment_intent;
-  const paymentIntentId = typeof intent === "string" ? intent : intent?.id ?? "";
-  if (!paymentIntentId || session.payment_status !== "paid") {
-    return { cents: 0, reason: "This stay has no Stripe payment." };
+  if (stripeModesDisagree(booking.stripeSessionId)) {
+    return { cents: 0, reason: "That payment was made in Stripe test mode, so the live account can't refund it." };
   }
-  const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId, { expand: ["latest_charge"] });
-  const charge = paymentIntent.latest_charge;
-  const left = charge && typeof charge !== "string" ? charge.amount - charge.amount_refunded : paymentIntent.amount_received;
-  if (left <= 0) return { cents: 0, reason: "Stripe has nothing left to refund." };
-  return { cents: left, reason: "" };
+  try {
+    const session = await stripe.checkout.sessions.retrieve(booking.stripeSessionId);
+    const intent = session.payment_intent;
+    const paymentIntentId = typeof intent === "string" ? intent : intent?.id ?? "";
+    if (!paymentIntentId || session.payment_status !== "paid") {
+      return { cents: 0, reason: "This stay has no Stripe payment." };
+    }
+    const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId, { expand: ["latest_charge"] });
+    const charge = paymentIntent.latest_charge;
+    const left = charge && typeof charge !== "string" ? charge.amount - charge.amount_refunded : paymentIntent.amount_received;
+    if (left <= 0) return { cents: 0, reason: "Stripe has nothing left to refund." };
+    return { cents: left, reason: "" };
+  } catch (error) {
+    if (stripePaymentMissing(error)) {
+      return { cents: 0, reason: "Stripe doesn't have that payment, so it can't be refunded from here." };
+    }
+    console.error("Stripe refund lookup failed", error);
+    throw new HttpError(error instanceof Error ? error.message : "Stripe couldn't look up the payment.", 502);
+  }
 }
 
 async function refundStripeDifference(booking: Booking, amount: number, changeKey: string) {
